@@ -3,6 +3,9 @@ const fs = require("fs");
 const app = express.Router();
 const path = require("path");
 
+const functions = require("../structs/functions.js");
+const stw = require("../structs/stw/index.js");
+
 const { verifyToken, verifyClient } = require("../tokenManager/tokenVerify.js");
 
 const config = JSON.parse(fs.readFileSync("./Config/config.json").toString());
@@ -153,7 +156,7 @@ app.get("/fortnite/api/game/v2/twitch/*", (req, res) => {
 });
 
 app.get("/fortnite/api/game/v2/world/info", (req, res) => {
-    res.json({});
+    res.json(stw.getWorld(req, functions.GetVersionInfo(req).season));
 });
 
 app.post("/fortnite/api/game/v2/chat/*/recommendGeneralChatRooms/pc", (req, res) => {

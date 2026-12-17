@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account settings</title>
+<style>
+:root {
+    --bg: #14161f;
+    --panel: #1c1f2d;
+    --line: #2d3148;
+    --text: #e6e8f2;
+    --muted: #989eb8;
+    --accent: #4f8df5;
+    --danger: #e2574c;
+    --ok: #55d48a;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+[hidden], .hidden { display: none !important; }
+
+/* logged out */
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+.gate-box { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
+.gate-box h1 { margin: 0 0 4px; font-size: 20px; }
+.gate-box > p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; padding: 4px; background: var(--bg); border-radius: 8px; }
+.tabs button { flex: 1; padding: 8px; border: 0; border-radius: 6px; background: none; color: var(--muted); font: inherit; cursor: pointer; }
+.tabs button.on { background: var(--panel); color: var(--text); }
+
+/* logged in */
+.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.side { padding: 24px 12px; overflow-y: auto; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; height: 100vh; }
+.who { padding: 0 12px 20px; }
+.who b { display: block; font-size: 16px; word-break: break-all; }
+.who span { font-size: 13px; color: var(--muted); }
+.side a { display: block; padding: 8px 12px; border-radius: 6px; color: var(--muted); text-decoration: none; }
+.side a:hover { background: var(--panel); color: var(--text); }
+.side a.on { background: var(--panel); color: var(--text); box-shadow: inset 2px 0 0 var(--accent); }
+.side .spacer { flex: 1; }
+.side .group { padding: 14px 12px 4px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.who + .group { padding-top: 0; }
+.big { margin: 0 0 4px; font-size: 34px; font-weight: 600; }
+.big small { font-size: 14px; font-weight: 400; color: var(--muted); }
+.stat { margin: 0 0 14px; color: var(--text); font-size: 14px; }
+.side .small { font-size: 13px; }
+
+main { padding: 32px 40px 64px; max-width: 760px; }
+section h2 { margin: 0 0 4px; font-size: 22px; }
+section > .lead { margin: 0 0 24px; color: var(--muted); }
+
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 16px; }
+.card h3 { margin: 0 0 4px; font-size: 15px; }
+.card p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+.card p:last-child { margin-bottom: 0; }
+.card.danger { border-color: #4a2a2e; }
+
+dl { margin: 0; display: grid; grid-template-columns: 140px 1fr; row-gap: 10px; }
+dt { color: var(--muted); }
+dd { margin: 0; word-break: break-all; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); }
+.dot.on { background: var(--ok); }
+
+label { display: block; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+label:first-of-type { margin-top: 0; }
+input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; }
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.hint { margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+button.btn { margin-top: 16px; padding: 9px 16px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+button.btn.plain { background: #333851; }
+button.btn.red { background: var(--danger); }
+button.btn.wide { width: 100%; }
+button.btn:disabled { opacity: .5; cursor: default; }
+.btn-row { display: flex; gap: 8px; align-items: center; }
+.btn-row .btn { margin-top: 16px; }
+
+.code { display: flex; gap: 8px; margin-top: 16px; }
+.code input { font-family: ui-monospace, monospace; }
+.code button { margin: 0; flex: none; }
+
+#toast { position: fixed; right: 20px; bottom: 20px; max-width: 360px; padding: 12px 16px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--ok); box-shadow: 0 4px 16px #0006; }
+#toast.bad { border-left-color: var(--danger); }
+.msg { margin-top: 14px; min-height: 20px; font-size: 14px; color: var(--danger); }
+.msg.ok { color: var(--ok); }
+
+@media (max-width: 720px) {
+    .app { grid-template-columns: 1fr; }
+    .side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .who { width: 100%; padding: 0 4px 8px; }
+    .side .spacer, .side .group { display: none; }
+    main { padding: 20px 16px 48px; }
+    dl { grid-template-columns: 1fr; row-gap: 2px; }
+    dd { margin-bottom: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate hidden">
+    <div class="gate-box">
+        <h1>Account settings</h1>
+        <p id="gateLead">Log in with your game account.</p>
+        <div class="tabs" id="gateTabs">
+            <button id="tabLogin" class="on" type="button">Log in</button>
+            <button id="tabCreate" type="button">Create account</button>
+        </div>
+
+        <form id="loginForm">
+            <label for="liUser">Username</label>
+            <input id="liUser" autocomplete="username" required>
+            <label for="liPass">Password</label>
+            <input id="liPass" type="password" autocomplete="current-password" required>
+            <button class="btn wide" type="submit">Log in</button>
+            <div class="msg" id="liMsg"></div>
+        </form>
+
+        <form id="createForm" class="hidden">
+            <div id="crInviteBox" class="hidden">
+                <label for="crInvite">Invite key</label>
+                <input id="crInvite" autocomplete="off" spellcheck="false" placeholder="XXXXX-XXXXX">
+                <div class="hint">Sign up is closed here, ask the host for an invite key.</div>
+            </div>
+            <label for="crEmail">Email</label>
+            <input id="crEmail" type="email" autocomplete="email" required>
+            <div class="hint">This server sends no mail, so it does not have to be a real address.</div>
+            <label for="crUser">Username</label>
+            <input id="crUser" autocomplete="username" minlength="3" maxlength="24" required>
+            <div class="hint">3 to 24 characters.</div>
+            <label for="crPass">Password</label>
+            <input id="crPass" type="password" autocomplete="new-password" minlength="8" maxlength="127" required>
+            <div class="hint">At least 8 characters.</div>
+            <button class="btn wide" type="submit">Create account</button>
+            <div class="msg" id="crMsg"></div>
+        </form>
+    </div>
+</div>
+
+<div id="app" class="app hidden">
+    <nav class="side">
+        <div class="who"><b id="who"></b><span>Account settings</span></div>
+        <div class="group">Account</div>
+        <a href="#overview">Overview</a>
+        <a href="#username">Username</a>
+        <a href="#password">Password</a>
+        <a href="#game-login">Game login</a>
+        <div class="group">Game</div>
+        <a href="#vbucks">V-Bucks</a>
+        <a href="#skins">Skins</a>
+        <a href="#shop-items">Shop items</a>
+        <a href="#season7">Season 7</a>
+        <a href="#stw">Save the World</a>
+        <div class="spacer"></div>
+        <a class="small" href="#" id="logout">Log out</a>
+    </nav>
+
+    <main>
+        <section id="overview">
+            <h2>Overview</h2>
+            <p class="lead">Your account at a glance.</p>
+            <div class="card">
+                <dl>
+                    <dt>Username</dt><dd id="dUser"></dd>
+                    <dt>Account ID</dt><dd id="dId"></dd>
+                    <dt>Email</dt><dd id="dMail"></dd>
+                    <dt>Created</dt><dd id="dCreated"></dd>
+                    <dt>Status</dt><dd><span class="dot" id="dDot"></span><span id="dOnline"></span></dd>
+                </dl>
+            </div>
+        </section>
+
+        <section id="username" class="hidden">
+            <h2>Username</h2>
+            <p class="lead">The name shown in game.</p>
+            <form class="card" id="usernameForm">
+                <label for="newUser">New username</label>
+                <input id="newUser" minlength="3" maxlength="24" required>
+                <div class="hint">3 to 24 characters. You can only change it while signed out of the game.</div>
+                <button class="btn" type="submit">Change username</button>
+            </form>
+        </section>
+
+        <section id="password" class="hidden">
+            <h2>Password</h2>
+            <p class="lead">Used to log in to the game and to this page.</p>
+            <form class="card" id="passwordForm">
+                <label for="curPass">Current password</label>
+                <input id="curPass" type="password" autocomplete="current-password" required>
+                <label for="newPass">New password</label>
+                <input id="newPass" type="password" autocomplete="new-password" minlength="8" maxlength="127" required>
+                <div class="hint">At least 8 characters. Changing it signs you out of the game.</div>
+                <button class="btn" type="submit">Change password</button>
+            </form>
+        </section>
+
+        <section id="game-login" class="hidden">
+            <h2>Game login</h2>
+            <p class="lead">Log in to the game without typing your password, and manage open sessions.</p>
+            <div class="card">
+                <h3>Exchange code</h3>
+                <p>A one-time code for the game launcher. It works once and expires after 5 minutes.</p>
+                <button class="btn" id="codeBtn" type="button">Generate code</button>
+                <div class="code hidden" id="codeBox">
+                    <input id="codeValue" readonly aria-label="Exchange code">
+                    <button class="btn plain" id="codeCopy" type="button">Copy</button>
+                </div>
+                <div class="hint hidden" id="codeHint"></div>
+            </div>
+            <div class="card">
+                <h3>Sign out of the game</h3>
+                <p>Ends every active game session of this account and disconnects it. Needed before changing your username.</p>
+                <div class="btn-row">
+                    <button class="btn plain" id="signOutBtn" type="button">Sign out of all sessions</button>
+                    <span class="hint" id="sessionHint"></span>
+                </div>
+            </div>
+        </section>
+
+        <section id="shop-items" class="hidden">
+            <h2>Shop items</h2>
+            <p class="lead">Cosmetics that came from the item shop.</p>
+            <div class="card danger">
+                <h3>Remove item shop cosmetics</h3>
+                <p>Takes every item shop cosmetic out of your Battle Royale locker, so you can buy them again. Other cosmetics stay. This cannot be undone.</p>
+                <button class="btn red" id="clearBtn" type="button">Remove shop items</button>
+            </div>
+        </section>
+        <section id="vbucks" class="hidden">
+            <h2>V-Bucks</h2>
+            <p class="lead">Your balance on this server.</p>
+            <div class="card">
+                <div class="big"><span id="balance">0</span> <small>V-Bucks</small></div>
+                <p>Changes show up in game right away if you are logged in.</p>
+                <label for="amount">Amount</label>
+                <input id="amount" type="number" min="1" max="1000000000" step="1" value="1000">
+                <div class="btn-row">
+                    <button class="btn" id="vbAdd" type="button">Add</button>
+                    <button class="btn plain" id="vbRemove" type="button">Remove</button>
+                </div>
+            </div>
+            <div class="card danger">
+                <h3>Reset balance</h3>
+                <p>Sets your V-Bucks to 0.</p>
+                <button class="btn red" id="vbReset" type="button">Reset to 0</button>
+            </div>
+        </section>
+
+        <section id="skins" class="hidden">
+            <h2>Skins</h2>
+            <p class="lead">Fixes for skins that misbehave. Restart the game after any change.</p>
+            <div class="card">
+                <h3>Equipped skin</h3>
+                <p class="stat" id="skin"></p>
+                <p>If a skin keeps crashing the game, put the default Recruit back.</p>
+                <button class="btn plain" id="skinReset" type="button">Reset skin to Recruit</button>
+            </div>
+            <div class="card danger">
+                <h3>Modded cosmetics</h3>
+                <p><span id="modded">0</span> owned. Removes and unequips all of them. The ones that are still installed come back the next time you log in, but they are not equipped any more.</p>
+                <button class="btn red" id="removeModded" type="button">Remove modded cosmetics</button>
+            </div>
+        </section>
+
+        <section id="season7" class="hidden">
+            <h2>Season 7</h2>
+            <p class="lead">Chapter 1 progression. Restart the game after any change.</p>
+            <div class="card">
+                <h3>Current state</h3>
+                <p class="stat" id="s7status"></p>
+                <h3>Reset level</h3>
+                <p>Season level and battle pass tier back to 1, with no XP.</p>
+                <button class="btn plain" id="s7Level" type="button">Reset level to 1</button>
+            </div>
+            <div class="card danger">
+                <h3>Remove battle pass and unlockables</h3>
+                <p>Takes out the Season 7 battle pass rewards and the cosmetics Season 7 challenges give, and marks the battle pass as not bought. Item shop cosmetics and other seasons stay. This cannot be undone.</p>
+                <button class="btn red" id="s7Unlocks" type="button">Remove unlockables</button>
+            </div>
+        </section>
+
+        <section id="stw" class="hidden">
+            <h2>Save the World</h2>
+            <p class="lead">Replace your Save the World profile. Your current one is saved first, so every change can be undone with Restore. Restart the game after any change.</p>
+            <div class="card">
+                <h3>Auto-complete</h3>
+                <p>Skips the tutorial: every hero, schematic, survivor and research node, with the onboarding done.</p>
+                <button class="btn" id="stwComplete" type="button">Auto-complete profile</button>
+            </div>
+            <div class="card danger">
+                <h3>Reset</h3>
+                <p>Back to a new player: the tutorial, the satellite movie and naming your homebase come again.</p>
+                <button class="btn red" id="stwReset" type="button">Reset profile</button>
+            </div>
+            <div class="card">
+                <h3>Restore previous profile</h3>
+                <p id="stwBackup">No saved profile yet.</p>
+                <p>Restoring saves the profile it replaces, so a restore can be undone too.</p>
+                <button class="btn plain" id="stwRestore" type="button">Restore</button>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="toast" class="hidden" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const sections = ["overview", "username", "password", "game-login", "shop-items", "vbucks", "skins", "season7", "stw"];
+
+async function api(path, body) {
+    const response = await fetch("/account/settings/api/" + path, {
+        method: body ? "POST" : "GET",
+        headers: { "Content-Type": "application/json", "X-Requested-With": "manage" },
+        body: body ? JSON.stringify(body) : undefined,
+        credentials: "same-origin"
+    });
+    return { status: response.status, data: await response.json().catch(() => ({})) };
+}
+
+let toastTimer;
+function toast(text, bad) {
+    const el = $("toast");
+    el.textContent = text;
+    el.className = bad ? "bad" : "";
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 5000);
+}
+
+// runs a request, handles an ended session and shows errors; returns the data or null
+async function call(path, body) {
+    const { status, data } = await api(path, body);
+    if (status == 401) { showGate(); toast("Your session ended, log in again.", true); return null; }
+    if (status != 200) { toast(data.error || "Something went wrong.", true); return null; }
+    return data;
+}
+
+// a button that needs a second click within 4 seconds before it runs
+function confirmClick(button, label, action) {
+    const original = button.textContent;
+    let armed = null;
+    button.onclick = () => {
+        if (armed) { clearTimeout(armed); armed = null; button.textContent = original; return action(); }
+        button.textContent = label;
+        armed = setTimeout(() => { armed = null; button.textContent = original; }, 4000);
+    };
+}
+
+function showGate() { $("gate").classList.remove("hidden"); $("app").classList.add("hidden"); }
+
+function route() {
+    const name = sections.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+    for (const id of sections) $(id).classList.toggle("hidden", id != name);
+    document.querySelectorAll(".side a[href^='#']").forEach(a => a.classList.toggle("on", a.getAttribute("href") == "#" + name));
+}
+window.onhashchange = route;
+
+async function loadDetails() {
+    const data = await call("details");
+    if (!data) return false;
+
+    $("who").textContent = data.username;
+    $("dUser").textContent = data.username;
+    $("dId").textContent = data.accountId;
+    $("dMail").textContent = data.email;
+    $("dCreated").textContent = new Date(data.created).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+    $("dOnline").textContent = data.online ? "In game" : "Not in game";
+    $("dDot").classList.toggle("on", data.online);
+    $("sessionHint").textContent = data.sessions ? data.sessions + " active" : "No active sessions";
+    $("signOutBtn").disabled = !data.sessions;
+    return true;
+}
+
+async function enter() {
+    if (!await loadDetails()) return;
+    loadProgress();
+    $("gate").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    route();
+}
+
+// log in / create account
+function gateTab(create) {
+    $("tabLogin").classList.toggle("on", !create);
+    $("tabCreate").classList.toggle("on", create);
+    $("loginForm").classList.toggle("hidden", create);
+    $("createForm").classList.toggle("hidden", !create);
+    $("gateLead").textContent = create ? "Make a new game account." : "Log in with your game account.";
+}
+$("tabLogin").onclick = () => gateTab(false);
+// the Create account tab only exists while the server allows sign up
+api("signup").then(({ data }) => {
+    $("gateTabs").hidden = !data.enabled;
+    $("crInviteBox").classList.toggle("hidden", !data.inviteRequired);
+    $("crInvite").required = !!data.inviteRequired;
+});
+$("tabCreate").onclick = () => gateTab(true);
+
+function setMsg(id, text, ok) { $(id).textContent = text; $(id).className = "msg" + (ok ? " ok" : ""); }
+
+$("loginForm").onsubmit = async event => {
+    event.preventDefault();
+    setMsg("liMsg", "");
+    const { status, data } = await api("login", { username: $("liUser").value, password: $("liPass").value });
+    if (status != 200) return setMsg("liMsg", data.error || "Login failed.");
+    $("liPass").value = "";
+    enter();
+};
+
+$("createForm").onsubmit = async event => {
+    event.preventDefault();
+    setMsg("crMsg", "");
+    const { status, data } = await api("register", { email: $("crEmail").value, username: $("crUser").value, password: $("crPass").value, invite: $("crInvite").value });
+    if (status != 200) return setMsg("crMsg", data.error || "Could not create the account.");
+
+    // go straight to the login with the details filled in
+    $("liUser").value = $("crUser").value;
+    $("crPass").value = "";
+    $("crInvite").value = "";
+    gateTab(false);
+    setMsg("liMsg", "Account created. Log in to continue.", true);
+    $("liPass").focus();
+};
+
+$("logout").onclick = async event => {
+    event.preventDefault();
+    await api("logout", {});
+    showGate();
+    gateTab(false);
+    setMsg("liMsg", "");
+};
+
+// settings
+$("usernameForm").onsubmit = async event => {
+    event.preventDefault();
+    const data = await call("username", { username: $("newUser").value });
+    if (!data) return;
+    $("newUser").value = "";
+    toast("Username changed to " + data.username + ".");
+    loadDetails();
+};
+
+$("passwordForm").onsubmit = async event => {
+    event.preventDefault();
+    const data = await call("password", { currentPassword: $("curPass").value, newPassword: $("newPass").value });
+    if (!data) return;
+    $("curPass").value = $("newPass").value = "";
+    toast(data.signedOut ? "Password changed. You were signed out of the game." : "Password changed.");
+    loadDetails();
+};
+
+$("codeBtn").onclick = async () => {
+    const data = await call("exchange-code", {});
+    if (!data) return;
+    $("codeValue").value = data.code;
+    $("codeBox").classList.remove("hidden");
+    $("codeHint").textContent = "Expires in 5 minutes. Generating a new code does not cancel this one.";
+    $("codeHint").classList.remove("hidden");
+    $("codeBtn").textContent = "Generate another";
+};
+
+$("codeCopy").onclick = async () => {
+    try { await navigator.clipboard.writeText($("codeValue").value); toast("Copied."); }
+    catch { $("codeValue").select(); toast("Press Ctrl+C to copy.", true); }
+};
+
+confirmClick($("signOutBtn"), "Click again to sign out", async () => {
+    const data = await call("sign-out", {});
+    if (!data) return;
+    toast(data.signedOut ? "Signed out of all sessions." : "There were no active sessions.");
+    loadDetails();
+});
+
+confirmClick($("clearBtn"), "Click again to remove", async () => {
+    const data = await call("clear-shop-items", {});
+    if (!data) return;
+    toast(data.removed ? data.removed + " item shop cosmetic(s) removed. Restart the game to see it." : "You do not own any item shop cosmetics.");
+});
+
+// progression: V-Bucks, skins, Season 7, Save the World
+async function loadProgress() {
+    const data = await call("me");
+    if (!data) return;
+
+    $("balance").textContent = data.vbucks === null ? "-" : data.vbucks.toLocaleString();
+    showSkin(data.skin);
+    $("modded").textContent = data.modded;
+    showSeason7(data.season7);
+    showBackup(data.stwBackup);
+}
+
+async function vbucks(action) {
+    const data = await call("vbucks", { action, amount: action == "reset" ? undefined : Number($("amount").value) });
+    if (!data) return;
+    $("balance").textContent = data.vbucks.toLocaleString();
+    toast("Balance updated.");
+}
+$("vbAdd").onclick = () => vbucks("add");
+$("vbRemove").onclick = () => vbucks("remove");
+confirmClick($("vbReset"), "Click again to set to 0", () => vbucks("reset"));
+
+function showSkin(skin) { $("skin").textContent = skin ? skin.replace(/^AthenaCharacter:/i, "") : "Default Recruit"; }
+
+confirmClick($("skinReset"), "Click again to reset", async () => {
+    const data = await call("skin/reset", {});
+    if (!data) return;
+    showSkin(data.skin);
+    toast("Skin reset. Restart the game to see it.");
+});
+
+confirmClick($("removeModded"), "Click again to remove", async () => {
+    const data = await call("skin/remove-modded", {});
+    if (!data) return;
+    showSkin(data.skin);
+    $("modded").textContent = "0";
+    toast(data.removed + " modded cosmetic(s) removed. Restart the game to see it.");
+});
+
+function showSeason7(status) {
+    $("s7status").textContent = status ? "Level " + status.level + ", tier " + status.tier + ", battle pass " + (status.battlePass ? "bought" : "not bought") + ", " + status.unlockables + " unlockable cosmetic(s)." : "This account has no Battle Royale profile.";
+    $("s7Level").disabled = $("s7Unlocks").disabled = !status;
+}
+
+async function season7(path, done) {
+    const data = await call("season7/" + path, {});
+    if (!data) return;
+    showSeason7(data.season7);
+    if (data.skin !== undefined) showSkin(data.skin);
+    toast(done(data) + " Restart the game to see it.");
+}
+confirmClick($("s7Level"), "Click again to reset", () => season7("reset-level", () => "Level reset."));
+confirmClick($("s7Unlocks"), "Click again to remove", () => season7("remove-unlockables", data => data.removed + " cosmetic(s) removed."));
+
+function showBackup(backup) {
+    $("stwBackup").textContent = backup ? "Saved profile: " + new Date(backup.saved).toLocaleString() + " (" + backup.reason + ")." : "No saved profile yet.";
+    $("stwRestore").disabled = !backup;
+}
+
+async function stw(path, done) {
+    const data = await call("stw/" + path, {});
+    if (!data) return;
+    showBackup(data.backup);
+    toast(done + " Restart the game to see it.");
+}
+confirmClick($("stwComplete"), "Click again to replace profile", () => stw("complete", "Profile completed."));
+confirmClick($("stwReset"), "Click again to reset profile", () => stw("reset", "Profile reset."));
+confirmClick($("stwRestore"), "Click again to restore", () => stw("restore", "Profile restored."));
+
+// start: a session may already exist
+(async () => {
+    const { status } = await api("details");
+    if (status == 200) enter(); else showGate();
+})();
+</script>
+</body>
+</html>

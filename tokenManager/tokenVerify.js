@@ -4,7 +4,8 @@ const User = require("../model/user.js");
 const functions = require("../structs/functions.js");
 const error = require("../structs/error.js");
 
-async function verifyToken(req, res, next) {
+// allowBanned: a banned account still has a session (so the game can tell it is banned); the routes that use that say which calls they allow
+async function check(req, res, next, allowBanned) {
     let authErr = () => error.createError(
         "errors.com.epicgames.common.authorization.authorization_failed",
         `Authorization failed for ${req.originalUrl}`, 
@@ -26,9 +27,9 @@ async function verifyToken(req, res, next) {
 
         req.user = await User.findOne({ accountId: decodedToken.sub }).lean();
 
-        if (req.user.banned) return error.createError(
+        if (req.user.banned && !allowBanned) return error.createError(
             "errors.com.epicgames.account.account_not_active",
-            "You have been permanently banned from Fortnite.", 
+            require("../structs/bans.js").message(req.user), 
             [], -1, undefined, 400, res
         );
 
@@ -42,6 +43,24 @@ async function verifyToken(req, res, next) {
         }
         
         return authErr();
+    }
+}
+
+const verifyToken = (req, res, next) => check(req, res, next, false);
+const verifyTokenAllowBanned = (req, res, next) => check(req, res, next, true);
+
+// the account an access token belongs to, or null (no error answers, for routes that work without one)
+async function userOfToken(req) {
+    try {
+        const token = String(req.headers["authorization"] || "").replace("bearer eg1~", "");
+        const decoded = jwt.decode(token);
+
+        if (!decoded || !global.accessTokens.find(i => i.token == `eg1~${token}`)) return null;
+        if (DateAddHours(new Date(decoded.creation_date), decoded.hours_expire).getTime() <= Date.now()) return null;
+
+        return await User.findOne({ accountId: decoded.sub }).lean();
+    } catch {
+        return null;
     }
 }
 
@@ -72,7 +91,7 @@ async function verifyClient(req, res, next) {
 
             if (req.user.banned) return error.createError(
                 "errors.com.epicgames.account.account_not_active",
-                "You have been permanently banned from Fortnite.", 
+                require("../structs/bans.js").message(req.user), 
                 [], -1, undefined, 400, res
             );
         }
@@ -100,5 +119,7 @@ function DateAddHours(pdate, number) {
 
 module.exports = {
     verifyToken,
+    verifyTokenAllowBanned,
+    userOfToken,
     verifyClient
 }

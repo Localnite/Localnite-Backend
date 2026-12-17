@@ -1,10 +1,10 @@
+require("dotenv").config();
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
 const fs = require("fs");
-const rateLimit = require("express-rate-limit");
 const jwt = require("jsonwebtoken");
-const config = JSON.parse(fs.readFileSync("./Config/config.json").toString());
+const config = require("./structs/network.js").withEnv(JSON.parse(fs.readFileSync("./Config/config.json").toString()));
 
 const log = require("./structs/log.js");
 const error = require("./structs/error.js");
@@ -13,7 +13,7 @@ const functions = require("./structs/functions.js");
 if (!fs.existsSync("./ClientSettings")) fs.mkdirSync("./ClientSettings");
 
 global.JWT_SECRET = functions.MakeID();
-const PORT = 8080;
+const PORT = config.PORT;
 
 const tokens = JSON.parse(fs.readFileSync("./tokenManager/tokens.json").toString());
 
@@ -37,6 +37,15 @@ global.exchangeCodes = [];
 
 mongoose.connect(config.mongodb.database, () => {
     log.backend("App successfully connected to MongoDB!");
+
+    require("./structs/stw/index.js").ensureProfiles().catch(err => log.error(`Adding the Save the World profiles failed: ${err.message}`));
+    require("./structs/stwaccess.js").grantAll().catch(err => log.error(`Unlocking Save the World failed: ${err.message}`));
+    require("./structs/aimassist.js").load().catch(err => log.error(`Loading the aim assist setting failed: ${err.message}`));
+    require("./structs/setup.js").load().catch(err => log.error(`Loading the setup state failed: ${err.message}`));
+    require("./structs/bans.js").start();
+    require("./structs/ccu.js").start().catch(err => log.error(`Peak CCU tracking failed: ${err.message}`));
+    require("./structs/timelineevents.js").all().catch(err => log.error(`Loading the timeline events failed: ${err.message}`));
+    require("./structs/customcosmetics.js").syncAll().catch(err => log.error(`Cleaning custom cosmetics failed: ${err.message}`));
 });
 
 mongoose.connection.on("error", err => {
@@ -44,9 +53,50 @@ mongoose.connection.on("error", err => {
     throw err;
 });
 
-app.use(rateLimit({ windowMs: 0.5 * 60 * 1000, max: 45 }));
+// a rejected promise in a route handler (Express 4 does not catch those) must not take the whole backend down
+process.on("unhandledRejection", err => log.error(`Unhandled rejection: ${err && err.stack || err}`));
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// TEMPORARY: logs every http request (headers, body, status and response) to http-debug.log, remove once the store works
+app.use((req, res, next) => {
+    const start = Date.now();
+    let responseBody = "";
+
+    const redact = text => String(text).replace(/("(?:password|access_token|refresh_token|exchange_code|token|client_secret)"\s*:\s*")[^"]*"/gi, '$1<redacted>"').replace(/((?:password|access_token|refresh_token|exchange_code)=)[^&\s]*/gi, "$1<redacted>");
+
+    for (const method of ["json", "send"]) {
+        const original = res[method];
+
+        res[method] = function (body) {
+            if (!responseBody && body !== undefined) responseBody = typeof body == "string" || Buffer.isBuffer(body) ? body.toString() : JSON.stringify(body);
+            return original.apply(this, arguments);
+        };
+    }
+
+    res.on("finish", () => {
+        try {
+            const headers = { ...req.headers };
+            delete headers.cookie; // session cookies
+            if (headers.authorization) headers.authorization = headers.authorization.split(" ")[0] + " <redacted>";
+            if (headers["x-localnite-api-key"]) headers["x-localnite-api-key"] = "<redacted>";
+
+            const entry = [
+                `${new Date().toISOString()} ${req.method} ${req.originalUrl} -> ${res.statusCode} (${Date.now() - start}ms)`,
+                `  req headers: ${JSON.stringify(headers)}`,
+                req.method != "GET" ? `  req body: ${redact(JSON.stringify(req.body)).slice(0, 3000)}` : null,
+                `  res body: ${redact(responseBody).slice(0, 3000)}`,
+                ""
+            ].filter(i => i !== null).join("\n") + "\n";
+
+            fs.appendFileSync("./http-debug.log", entry);
+            console.log(`${req.method} ${req.originalUrl} -> ${res.statusCode}`);
+        } catch {}
+    });
+
+    next();
+});
 
 fs.readdirSync("./routes").forEach(fileName => {
     app.use(require(`./routes/${fileName}`));
@@ -56,7 +106,7 @@ app.listen(PORT, () => {
     log.backend(`App started listening on port ${PORT}`);
 
     require("./xmpp/xmpp.js");
-    require("./DiscordBot");
+    require("./matchmaker/matchmanager.js").start();
 }).on("error", async (err) => {
     if (err.code == "EADDRINUSE") {
         log.error(`Port ${PORT} is already in use!\nClosing in 3 seconds...`);

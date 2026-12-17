@@ -5,9 +5,14 @@ const Friends = require("../model/friends");
 const Profile = require("../model/profiles.js");
 const profileManager = require("../structs/profile.js");
 const error = require("../structs/error.js");
+const log = require("../structs/log.js");
 const functions = require("../structs/functions.js");
+const stw = require("../structs/stw/index.js");
+const athenaQuests = require("../structs/athenaQuests.js");
+const battlepass = require("../structs/battlepass.js");
+const customcosmetics = require("../structs/customcosmetics.js");
 
-const { verifyToken, verifyClient } = require("../tokenManager/tokenVerify.js");
+const { verifyToken, verifyTokenAllowBanned, verifyClient } = require("../tokenManager/tokenVerify.js");
 
 global.giftReceived = {};
 
@@ -473,8 +478,33 @@ app.post("/fortnite/api/game/v2/profile/*/client/PurchaseCatalogEntry", verifyTo
         [req.body.offerId], 16027, undefined, 400, res
     );
 
-    switch (true) {
-        case /^BR(Daily|Weekly|Season)Storefront$/.test(findOfferId.name):
+    // the battle pass, the battle bundle and tiers (BRSeasonN storefront): they give the season's tier rewards, see structs/battlepass.js
+    const battlePassOffer = battlepass.identify(findOfferId);
+
+    if (battlePassOffer) {
+        if (req.query.profileId != "common_core") return error.createError(
+            "errors.com.epicgames.modules.profiles.invalid_command",
+            `The battle pass is bought with the common_core profile, not ${req.query.profileId}`,
+            ["PurchaseCatalogEntry", req.query.profileId], 12801, undefined, 400, res
+        );
+
+        const result = battlepass.purchase(battlePassOffer, findOfferId.offerId, req.body.purchaseQuantity, profile, athena);
+        if (result.error) return error.createError(result.error.code, result.error.message, undefined, 1040, undefined, 400, res);
+
+        ApplyProfileChanges.push(...result.commonChanges);
+        MultiUpdate[0].profileChanges.push(...result.athenaChanges);
+        Notifications.push({ "type": "CatalogPurchase", "primary": true, "lootResult": { "items": result.loot } });
+
+        if (MultiUpdate[0].profileChanges.length > 0) {
+            athena.rvn += 1;
+            athena.commandRevision += 1;
+            athena.updated = new Date().toISOString();
+
+            MultiUpdate[0].profileRevision = athena.rvn;
+            MultiUpdate[0].profileCommandRevision = athena.commandRevision;
+        }
+    } else switch (true) {
+        default:
             Notifications.push({
                 "type": "CatalogPurchase",
                 "primary": true,
@@ -486,15 +516,29 @@ app.post("/fortnite/api/game/v2/profile/*/client/PurchaseCatalogEntry", verifyTo
             for (let value of findOfferId.offerId.itemGrants) {
                 const ID = functions.MakeID();
 
-                for (let itemId in athena.items) {
-                    if (value.templateId.toLowerCase() == athena.items[itemId].templateId.toLowerCase()) return error.createError(
+                // Tokens (e.g. Save the World access) live in the account profile, everything else is a BR cosmetic.
+                const isToken = value.templateId.toLowerCase().startsWith("token:");
+                const target = isToken ? profile : athena;
+
+                for (let itemId in target.items) {
+                    if (value.templateId.toLowerCase() == target.items[itemId].templateId.toLowerCase()) return error.createError(
                         "errors.com.epicgames.offer.already_owned",
                         `You have already bought this item before.`,
                         undefined, 1040, undefined, 400, res
                     );
                 }
 
-                const Item = {
+                const Item = isToken ? {
+                    "templateId": value.templateId,
+                    "attributes": {
+                        "max_level_bonus": 0,
+                        "level": 1,
+                        "item_seen": false,
+                        "xp": 0,
+                        "favorite": false
+                    },
+                    "quantity": 1
+                } : {
                     "templateId": value.templateId,
                     "attributes": {
                         "item_seen": false,
@@ -503,18 +547,18 @@ app.post("/fortnite/api/game/v2/profile/*/client/PurchaseCatalogEntry", verifyTo
                     "quantity": 1
                 };
         
-                athena.items[ID] = Item;
+                target.items[ID] = Item;
         
-                MultiUpdate[0].profileChanges.push({
+                (isToken ? ApplyProfileChanges : MultiUpdate[0].profileChanges).push({
                     "changeType": "itemAdded",
                     "itemId": ID,
-                    "item": athena.items[ID]
+                    "item": target.items[ID]
                 });
         
                 Notifications[0].lootResult.items.push({
                     "itemType": Item.templateId,
                     "itemGuid": ID,
-                    "itemProfile": "athena",
+                    "itemProfile": isToken ? req.query.profileId : "athena",
                     "quantity": 1
                 });
             }
@@ -552,6 +596,24 @@ app.post("/fortnite/api/game/v2/profile/*/client/PurchaseCatalogEntry", verifyTo
                     `You can not afford this item (${findOfferId.offerId.prices[0].finalPrice}).`,
                     [`${findOfferId.offerId.prices[0].finalPrice}`], 1040, undefined, 400, res
                 );
+            }
+
+            // V-Bucks packs (real money store) pay out their MtxQuantity + MtxBonus
+            const metaValue = key => Number((findOfferId.offerId.metaInfo.find(i => i.key == key) || {}).value) || 0;
+            const mtxGrant = metaValue("MtxQuantity") + metaValue("MtxBonus");
+
+            if (mtxGrant > 0) {
+                const mtxKey = Object.keys(profile.items).find(key => profile.items[key].templateId.toLowerCase() == "currency:mtxpurchased");
+
+                if (mtxKey) {
+                    profile.items[mtxKey].quantity += mtxGrant;
+
+                    ApplyProfileChanges.push({
+                        "changeType": "itemQuantityChanged",
+                        "itemId": mtxKey,
+                        "quantity": profile.items[mtxKey].quantity
+                    });
+                }
             }
 
             if (MultiUpdate[0].profileChanges.length > 0) {
@@ -1404,7 +1466,15 @@ app.post("/fortnite/api/game/v2/profile/*/client/SetCosmeticLockerSlot", verifyT
     });
 });
 
-app.post("/fortnite/api/game/v2/profile/*/client/:operation", verifyToken, async (req, res) => {
+app.post("/fortnite/api/game/v2/profile/*/client/:operation", verifyTokenAllowBanned, async (req, res) => {
+    // A banned account can still read its profiles (the game reads them all when it shows the ban notice, and an error there lands on top of the
+    // notice) and mark the ban as seen. It can change nothing.
+    if (req.user.banned && !(req.params.operation == "QueryProfile" || (req.params.operation == "SetBansViewed" && ["common_core", "common_public"].includes(req.query.profileId)))) return error.createError(
+        "errors.com.epicgames.account.account_not_active",
+        require("../structs/bans.js").message(req.user),
+        [], -1, undefined, 400, res
+    );
+
     const profiles = await Profile.findOne({ accountId: req.user.accountId });
 
     if (!await profileManager.validateProfile(req.query.profileId, profiles)) return error.createError(
@@ -1413,6 +1483,17 @@ app.post("/fortnite/api/game/v2/profile/*/client/:operation", verifyToken, async
         [req.query.profileId], 12813, undefined, 403, res
     );
     
+    if (stw.handles(req.query.profileId, req.params.operation)) return stw.run(profiles, req.query.profileId, req.params.operation, req, res);
+
+    // modded cosmetics ("_Mod_" in the ID) belong to everybody, a problem with them must never stop a login
+    if (req.query.profileId == "athena" && req.params.operation == "QueryProfile") {
+        try {
+            await customcosmetics.grantAndSave(profiles);
+        } catch (err) {
+            log.error(`Granting modded cosmetics failed: ${err.message}`);
+        }
+    }
+
     let profile = profiles.profiles[req.query.profileId];
 
     if (profile.rvn == profile.commandRevision) {
@@ -1453,9 +1534,85 @@ app.post("/fortnite/api/game/v2/profile/*/client/:operation", verifyToken, async
     let ProfileRevisionCheck = (memory.build >= 12.20) ? profile.commandRevision : profile.rvn;
     let QueryRevision = req.query.rvn || -1;
 
+    let Notifications = [];
+
     switch (req.params.operation) {
         case "QueryProfile": break;
-        case "ClientQuestLogin": break;
+
+        // the player has seen the ban notice (ban_status, see structs/bans.js)
+        case "SetBansViewed": {
+            const banStatus = profile.stats && profile.stats.attributes.ban_status;
+
+            if (banStatus && banStatus.bRequiresUserAck) {
+                banStatus.bRequiresUserAck = false;
+                ApplyProfileChanges.push({ "changeType": "statModified", "name": "ban_status", "value": banStatus });
+
+                // the copy in the other profile that carries it is marked as seen too
+                for (const id of require("../structs/bans.js").BAN_PROFILES) {
+                    const other = id != req.query.profileId && profiles.profiles[id];
+
+                    if (other && other.stats && other.stats.attributes.ban_status) {
+                        other.stats.attributes.ban_status.bRequiresUserAck = false;
+                        await profiles.updateOne({ $set: { [`profiles.${id}.stats.attributes.ban_status.bRequiresUserAck`]: false } });
+                    }
+                }
+            }
+
+            break;
+        }
+
+        // Battle Royale challenges (test, structs/athenaQuests.js)
+        case "ClientQuestLogin":
+            if (req.query.profileId == "athena") ApplyProfileChanges.push(...athenaQuests.clientQuestLogin(profile, memory.season));
+            break;
+        case "UpdateQuestClientObjectives":
+            if (req.query.profileId == "athena") {
+                const common = profiles.profiles.common_core;
+                const commonChanges = [];
+                const result = athenaQuests.updateQuestClientObjectives(profile, req.body, memory.season, common, commonChanges);
+                ApplyProfileChanges.push(...result.changes);
+                Notifications.push(...result.notifications);
+
+                // battle star rewards can reach tiers whose rewards also touch common_core (V-Bucks, banner icons)
+                if (commonChanges.length && common) {
+                    const baseRevision = common.rvn || 0;
+                    common.rvn = baseRevision + 1;
+                    common.commandRevision = (common.commandRevision || 0) + 1;
+                    common.updated = new Date().toISOString();
+
+                    await profiles.updateOne({ $set: { "profiles.common_core": common } });
+                    MultiUpdate.push({
+                        "profileRevision": common.rvn,
+                        "profileId": "common_core",
+                        "profileChangesBaseRevision": baseRevision,
+                        "profileChanges": commonChanges,
+                        "profileCommandRevision": common.commandRevision
+                    });
+                }
+            }
+            break;
+        case "FortRerollDailyQuest":
+            if (req.query.profileId == "athena") {
+                const result = athenaQuests.rerollDailyQuest(profile, req.body);
+                ApplyProfileChanges.push(...result.changes);
+                Notifications.push(...result.notifications);
+            }
+            break;
+        case "SetPartyAssistQuest":
+            if (req.query.profileId == "athena") {
+                profile.stats.attributes.party_assist_quest = (req.body && req.body.questToPinAsPartyAssist) || "";
+                ApplyProfileChanges.push({ changeType: "statModified", name: "party_assist_quest", value: profile.stats.attributes.party_assist_quest });
+            }
+            break;
+        case "MarkNewQuestNotificationSent":
+            if (req.query.profileId == "athena") {
+                for (const itemId of (req.body && req.body.itemIds) || []) {
+                    if (!profile.items[itemId]) continue;
+                    profile.items[itemId].attributes.sent_new_notification = true;
+                    ApplyProfileChanges.push({ changeType: "itemAttrChanged", itemId, attributeName: "sent_new_notification", attributeValue: true });
+                }
+            }
+            break;
         case "RefreshExpeditions": break;
         case "GetMcpTimeForLogin": break;
         case "IncrementNamedCounterStat": break;
@@ -1472,10 +1629,18 @@ app.post("/fortnite/api/game/v2/profile/*/client/:operation", verifyToken, async
         return;
     }
 
+    if (ApplyProfileChanges.length > 0) {
+        profile.rvn += 1;
+        profile.commandRevision += 1;
+        profile.updated = new Date().toISOString();
+
+        await profiles.updateOne({ $set: { [`profiles.${req.query.profileId}`]: profile } });
+    }
+
     if (QueryRevision != ProfileRevisionCheck) {
         ApplyProfileChanges = [{
             "changeType": "fullProfileUpdate",
-            "profile": profile
+            "profile": (req.query.profileId == "athena" && require("fs").existsSync("/tmp/xl_empty_profile")) ? (console.log("XL empty athena profile sent"), Object.assign(JSON.parse(JSON.stringify(profile)), { items: {} })) : profile
         }];
     }
 
@@ -1484,6 +1649,7 @@ app.post("/fortnite/api/game/v2/profile/*/client/:operation", verifyToken, async
         profileId: req.query.profileId,
         profileChangesBaseRevision: BaseRevision,
         profileChanges: ApplyProfileChanges,
+        notifications: Notifications,
         profileCommandRevision: profile.commandRevision || 0,
         serverTime: new Date().toISOString(),
         multiUpdate: MultiUpdate,

@@ -13,7 +13,7 @@ function createProfiles(accountId) {
         profiles[profile.profileId] = profile;
     });
 
-    return profiles;
+    return require("./stw/index.js").overlayProfiles(profiles, accountId);
 }
 
 async function validateProfile(profileId, profiles) {

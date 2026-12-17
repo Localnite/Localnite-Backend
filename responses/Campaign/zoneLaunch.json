@@ -1,0 +1,141 @@
+{
+ "author": "Exported from the 7.30 paks: each mission generator's PrimaryMissionInfo (from its CDO or its parent generator), each zone theme's map and game mode, 2026-11-07",
+ "generators": {
+  "/Game/World/MissionGens/MissionGen_T1_MT_LtB": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/MissionGen_T1_VHT_LtR": "/Game/Missions/Primary/StormShield/StormShield.StormShield",
+  "/Game/World/MissionGens/MissionGen_T1_VHT_LtB": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/MissionGen_1GateNoBonus": "/Game/Missions/Primary/Gate/Gate_Single_NoBonus.Gate_Single_NoBonus",
+  "/Game/World/MissionGens/MissionGen_BuildtheRadarGrid": "/Game/Missions/Primary/BuildTheRadarGrid/BuildRadarGrid.BuildRadarGrid",
+  "/Game/World/MissionGens/MissionGen_T1_HT_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/MissionGen_T1_HT_LtB": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/MissionGen_T1_HT_Cat1FtS": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single",
+  "/Game/World/MissionGens/MissionGen_T1_LT_LtB": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/MissionGen_RetrieveTheData_NoSecondary": "/Game/Missions/Primary/DeadDrop/1stRetrieveTheData.1stRetrieveTheData",
+  "/Game/World/MissionGens/MissionGen_T1_LT_Cat1FtS": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single",
+  "/Game/World/MissionGens/MissionGen_T1_VHT_EvacuateTheSurvivors": "/Game/Missions/Primary/EvacuateTheSurvivors/EvacuteTheSurvivors.EvacuteTheSurvivors",
+  "/Game/World/MissionGens/MissionGen_DestroyTheEncampments": "/Game/Missions/Primary/DestroyTheEncampments/DestroyTheEncampments.DestroyTheEncampments",
+  "/Game/World/MissionGens/MissionGen_T1_VHT_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/MissionGen_T1_MT_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/MissionGen_T1_MT_Cat1FtS": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single",
+  "/Game/World/MissionGens/MissionGen_EvacuateTheSurvivors": "/Game/Missions/Primary/EvacuateTheSurvivors/EvacuteTheSurvivors.EvacuteTheSurvivors",
+  "/Game/World/MissionGens/MissionGen_1Gate_VLT": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single",
+  "/Game/World/MissionGens/MissionGen_LaunchTheBalloon_NoSecondary": "/Game/Missions/Primary/LaunchTheBalloon/1stLaunchTheBalloon.1stLaunchTheBalloon",
+  "/Game/World/MissionGens/MissionGen_TheOutpost_PvE_01": "/Game/Missions/Primary/Outpost/MissionInfo_Outpost_PvE_01.MissionInfo_Outpost_PvE_01",
+  "/Game/World/MissionGens/Plankerton/Region_2/MissionGen_T2_R2_RtS_Tutorial": "/Game/Missions/Primary/RepairTheShelter/1stRepairTheShelter.1stRepairTheShelter",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_RtS": "/Game/Missions/Primary/RepairTheShelter/RepairTheShelter.RepairTheShelter",
+  "/Game/World/MissionGens/Plankerton/Region_1/MissionGen_T2_R1_RtL": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_RtL": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/Plankerton/Region_1/MissionGen_T2_R1_BuildtheRadarGrid": "/Game/Missions/Primary/BuildTheRadarGrid/BuildRadarGrid.BuildRadarGrid",
+  "/Game/World/MissionGens/Plankerton/Region_1/MissionGen_T2_R1_DtE": "/Game/Missions/Primary/DestroyTheEncampments/DestroyTheEncampments.DestroyTheEncampments",
+  "/Game/World/MissionGens/Plankerton/Region_2/MissionGen_T2_R2_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/Plankerton/Region_2/MissionGen_T2_R2_BuildtheRadarGrid": "/Game/Missions/Primary/BuildTheRadarGrid/BuildRadarGrid.BuildRadarGrid",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_RtL": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_3Gates": "/Game/Missions/Primary/Gate/Gate_Triple.Gate_Triple",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_EtSurvivors": "/Game/Missions/Primary/EvacuateTheSurvivors/EvacuteTheSurvivors.EvacuteTheSurvivors",
+  "/Game/World/MissionGens/Plankerton/Region_1/MissionGen_T2_R1_2Gates": "/Game/Missions/Primary/Gate/Gate_Double.Gate_Double",
+  "/Game/World/MissionGens/Plankerton/Region_1/MissionGen_T2_R1_EtSurvivors": "/Game/Missions/Primary/EvacuateTheSurvivors/EvacuteTheSurvivors.EvacuteTheSurvivors",
+  "/Game/World/MissionGens/Plankerton/Region_2/MissionGen_T2_R2_DtE": "/Game/Missions/Primary/DestroyTheEncampments/DestroyTheEncampments.DestroyTheEncampments",
+  "/Game/World/MissionGens/Plankerton/Region_2/MissionGen_T2_R2_RtS": "/Game/Missions/Primary/RepairTheShelter/RepairTheShelter.RepairTheShelter",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_EtShelter": "/Game/Missions/Primary/EvacuateTheShelter/EvacuateTheShelter.EvacuateTheShelter",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_PtS": "/Game/Missions/Primary/VindermanLab/VindermanLab.VindermanLab",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_DtB": "/Game/Missions/Primary/DeliverTheBomb/Mission/DeliverTheBomb.DeliverTheBomb",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_RtS": "/Game/Missions/Primary/RepairTheShelter/RepairTheShelter.RepairTheShelter",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_LtR": "/Game/Missions/Primary/StormShield/LtR_Plankerton.LtR_Plankerton",
+  "/Game/World/MissionGens/Plankerton/Region_4/MissionGen_T2_R4_EtShelter_Tutorial": "/Game/Missions/Primary/EvacuateTheShelter/1stEvacuateTheShelter.1stEvacuateTheShelter",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_1Gate": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_DtB": "/Game/Missions/Primary/DeliverTheBomb/Mission/DeliverTheBomb.DeliverTheBomb",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_2Gates": "/Game/Missions/Primary/Gate/Gate_Double.Gate_Double",
+  "/Game/World/MissionGens/Plankerton/Region_3/MissionGen_T2_R3_DtB_Tutorial": "/Game/Missions/Primary/DeliverTheBomb/Mission/1stDeliverTheBomb.1stDeliverTheBomb",
+  "/Game/World/MissionGens/Plankerton/Region_5/MissionGen_T2_R5_2Gates": "/Game/Missions/Primary/Gate/Gate_Double.Gate_Double",
+  "/Game/World/MissionGens/Plankerton/Region_1/MissionGen_T2_R1_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/MissionGen_TheOutpost_PvE_02": "/Game/Missions/Primary/Outpost/MissionInfo_Outpost_PvE_02.MissionInfo_Outpost_PvE_02",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_RtS": "/Game/Missions/Primary/RepairTheShelter/RepairTheShelter.RepairTheShelter",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_4Gates": "/Game/Missions/Primary/Gate/Gate_Quadruple.Gate_Quadruple",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_3Gates": "/Game/Missions/Primary/Gate/Gate_Triple.Gate_Triple",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_RtL": "/Game/Missions/Primary/LaunchTheBalloon/RideTheStorm.RideTheStorm",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_2Gates": "/Game/Missions/Primary/Gate/Gate_Double.Gate_Double",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_DtE": "/Game/Missions/Primary/DestroyTheEncampments/DestroyTheEncampments.DestroyTheEncampments",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_EtShelter": "/Game/Missions/Primary/EvacuateTheShelter/EvacuateTheShelter.EvacuateTheShelter",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_RtD": "/Game/Missions/Primary/DeadDrop/DeadDrop.DeadDrop",
+  "/Game/World/MissionGens/MissionGen_LtR_CannyValley": "/Game/Missions/Primary/StormShield/LtR_CannyValley.LtR_CannyValley",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_EtSurvivors": "/Game/Missions/Primary/EvacuateTheSurvivors/EvacuteTheSurvivors.EvacuteTheSurvivors",
+  "/Game/World/MissionGens/MissionGen_TheOutpost_PvE_03": "/Game/Missions/Primary/Outpost/MissionInfo_Outpost_PvE_03.MissionInfo_Outpost_PvE_03",
+  "/Game/World/MissionGens/Plankerton/ParentMissionGens/MissionGen_T2_BuildtheRadarGrid": "/Game/Missions/Primary/BuildTheRadarGrid/BuildRadarGrid.BuildRadarGrid",
+  "/Game/World/MissionGens/MissionGen_LtR_Twine": "/Game/Missions/Primary/StormShield/LtR_Twine.LtR_Twine",
+  "/Game/World/MissionGens/MissionGen_TheOutpost_PvE_04": "/Game/Missions/Primary/Outpost/MissionInfo_Outpost_PvE_04.MissionInfo_Outpost_PvE_04",
+  "/Game/World/MissionGens/MissionGen_Onboarding_Fort": "/Game/Missions/Primary/OB_FarmsteadFort/OB_FarmsteadFort.OB_FarmsteadFort",
+  "/Game/World/MissionGens/MissionGen_Endless": "/Game/Missions/Modes/FortniteEndless/MissionInfo_Endless.MissionInfo_Endless",
+  "/Game/World/MissionGens/MissionGen_T1_HT_EvacuateTheSurvivors": "/Game/Missions/Primary/EvacuateTheSurvivors/EvacuteTheSurvivors.EvacuteTheSurvivors",
+  "/Game/World/MissionGens/MissionGen_1Gate": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single",
+  "/Game/World/MissionGens/MissionGen_T1_VHT_Cat1FtS": "/Game/Missions/Primary/Gate/Gate_Single.Gate_Single"
+ },
+ "themes": {
+  "/Game/World/ZoneThemes/ZT_TheSuburbs/BP_ZT_TheSuburbs": {
+   "map": "Zone_Temperate_Suburban"
+  },
+  "/Game/World/ZoneThemes/ZT_TheForest/BP_ZT_TheForest": {
+   "map": "Zone_Temperate_Forest"
+  },
+  "/Game/World/ZoneThemes/ZT_TheGrasslands/BP_ZT_TheGrasslands": {
+   "map": "Zone_Temperate_Grassland"
+  },
+  "/Game/World/ZoneThemes/ZT_TheCity/BP_ZT_TheCity": {
+   "map": "Zone_Temperate_Urban"
+  },
+  "/Game/World/ZoneThemes/ZT_TheIndustrialPark/BP_ZT_TheIndustrialPark": {
+   "map": "Zone_Temperate_Industrial"
+  },
+  "/Game/World/ZoneThemes/Onboarding/BP_ZT_Onboarding_Grasslands_a": {
+   "map": "Zone_Onboarding_Grasslands_a"
+  },
+  "/Game/World/ZoneThemes/Onboarding/BP_ZT_Onboarding_Forest_a": {
+   "map": "Zone_Onboarding_Forest_a"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_Homebase_06": {
+   "map": "Zone_Temperate_Grassland"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_TheOutpost_PvE_01": {
+   "map": "Zone_Outpost_Stonewood",
+   "gameMode": "/Game/Missions/Primary/Outpost/BP_GameModeOutpost.BP_GameModeOutpost_C"
+  },
+  "/Game/World/ZoneThemes/Onboarding/BP_ZT_Onboarding_Suburban_a": {
+   "map": "Zone_Onboarding_Suburban_a"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_Homebase_02": {
+   "map": "Zone_Temperate_Grassland"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_Homebase_03": {
+   "map": "Zone_Temperate_Grassland"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_Homebase_05": {
+   "map": "Zone_Temperate_Grassland"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_Homebase_07": {
+   "map": "Zone_Temperate_Grassland"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_TheOutpost_PvE_02": {
+   "map": "Zone_Outpost_Plankerton_AD",
+   "gameMode": "/Game/Missions/Primary/Outpost/BP_GameModeOutpost.BP_GameModeOutpost_C"
+  },
+  "/Game/World/ZoneThemes/Onboarding/BP_ZT_VindermansLab": {
+   "map": "Zone_Temperate_Grassland_Vinderlab"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_TheOutpost_PvE_03": {
+   "map": "Zone_Outpost_CannyValley",
+   "gameMode": "/Game/Missions/Primary/Outpost/BP_GameModeOutpost.BP_GameModeOutpost_C"
+  },
+  "/Game/World/ZoneThemes/Outposts/BP_ZT_TheOutpost_PvE_04": {
+   "map": "Zone_Outpost_TwinePeaks",
+   "gameMode": "/Game/Missions/Primary/Outpost/BP_GameModeOutpost.BP_GameModeOutpost_C"
+  },
+  "/Game/World/ZoneThemes/Onboarding/ZT_OnboardingFort/BP_ZT_Onboarding_Fort": {
+   "map": "Zone_Onboarding_FarmsteadFort"
+  },
+  "/Game/World/ZoneThemes/Endless/BP_ZT_Endless_Winter": {
+   "map": "Zone_Endless_Winter_Polar",
+   "gameMode": "/Game/Missions/Modes/FortniteEndless/Endless_GameMode.Endless_GameMode_C"
+  }
+ }
+}

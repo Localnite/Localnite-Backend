@@ -10,11 +10,29 @@ const functions = require("../structs/functions.js");
 const User = require("../model/user.js");
 const Friends = require("../model/friends.js");
 
-const port = 80;
+const port = require("../structs/network.js").xmppPort();
 const wss = new WebSocket({ server: app.listen(port) });
 const matchmaker = require("../matchmaker/matchmaker.js");
 
 global.xmppDomain = "prod.ol.epicgames.com";
+
+// The game doesn't leave its voice channel when it leaves a party, so tell FortVoice to drop it
+const FORTVOICE_URL = process.env.FORTVOICE_URL || "http://127.0.0.1:8080";
+// Proves to FortVoice that the request is from this backend. FortVoice prints one on first run
+const FORTVOICE_API_KEY = process.env.FORTVOICE_API_KEY || "";
+if (!FORTVOICE_API_KEY) log.xmpp("FORTVOICE_API_KEY is not set in .env, so voice calls won't end when players leave a party");
+
+function leaveVoice(roomName, accountId) {
+    if (!roomName.toLowerCase().startsWith("party-") || !FORTVOICE_API_KEY) return;
+
+    fetch(`${FORTVOICE_URL}/internal/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${FORTVOICE_API_KEY}` },
+        body: JSON.stringify({ room: roomName, accountId }),
+        signal: AbortSignal.timeout(3000)
+    }).then(res => log.xmpp(`Voice leave for ${accountId} in ${roomName}: ${res.status}`))
+        .catch(err => log.xmpp(`Voice leave failed, is FortVoice running? ${err.message}`));
+}
 
 global.Clients = [];
 
@@ -49,11 +67,11 @@ wss.on('listening', () => {
     log.xmpp(`XMPP and Matchmaker started listening on port ${port}`);
 });
 
-wss.on('connection', async (ws) => {
+wss.on('connection', async (ws, req) => {
     ws.on('error', () => {});
 
     // Start matchmaker if it's not connecting for xmpp.
-    if (ws.protocol.toLowerCase() != "xmpp") return matchmaker(ws);
+    if (ws.protocol.toLowerCase() != "xmpp") return matchmaker(ws, req);
 
     let joinedMUCs = [];
     let accountId = "";
@@ -259,6 +277,8 @@ wss.on('connection', async (ws) => {
                             if (!msg.root.attributes.to.toLowerCase().startsWith("party-")) return;
                             
                             let roomName = msg.root.attributes.to.split("@")[0];
+
+                            leaveVoice(roomName, accountId);
                             
                             if (!global.MUCs[roomName]) return;
                             
@@ -403,6 +423,8 @@ function RemoveClient(ws, joinedMUCs) {
     global.Clients.splice(clientIndex, 1);
 
     for (let roomName of joinedMUCs) {
+        leaveVoice(roomName, client.accountId);
+
         if (global.MUCs[roomName]) {
             let memberIndex = global.MUCs[roomName].members.findIndex(i => i.accountId == client.accountId);
 

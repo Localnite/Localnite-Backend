@@ -9,8 +9,8 @@
       "_type": "CommonUI Simple Message",
       "message": {
         "_type": "CommonUI Simple Message Base",
-        "title": "LawinServer V2",
-        "body": "Join my discord: https://discord.gg/KJ8UaHZ\nYouTube: Lawin\nTwitter: @lawin_010\nSource: https://github.com/Lawin0129/LawinServerV2"
+        "title": "Localnite Testing",
+        "body": "gotta love half-assed reverse engineered servers"
       }
     },
     "_activeDate": "2017-07-19T13:14:04.490Z",
@@ -209,21 +209,12 @@
       "_type": "Battle Royale News",
       "messages": [
         {
-          "image": "https://cdn.discordapp.com/attachments/927739901540188200/930882355818823720/1_of9OCSRWoAoS3_lNVKqM2g.png",
+          "image": "https://i.pinimg.com/736x/ef/aa/85/efaa85262c2979c0bce49d0dc643d49e.jpg",
           "hidden": false,
           "_type": "CommonUI Simple Message Base",
-          "adspace": "DISCORD!",
-          "title": "Join my discord server!",
-          "body": "https://discord.gg/KJ8UaHZ",
-          "spotlight": false
-        },
-        {
-          "image": "https://cdn.discordapp.com/attachments/927739901540188200/930882658546876506/lawin.jpg",
-          "hidden": false,
-          "_type": "CommonUI Simple Message Base",
-          "adspace": "ENJOY!",
-          "title": "LawinServer V2",
-          "body": "Enjoy LawinServer V2!",
+          "adspace": "TESTING!",
+          "title": "Save the World is currently in a testing state!, you may experience issues.",
+          "body": "Save the World is currently in a testing state, you may experience issues, for a more stable experience, please play Battle Royale.",
           "spotlight": false
         }
       ]
@@ -1224,8 +1215,8 @@
         {
           "hidden": false,
           "_type": "CommonUI Simple Message Base",
-          "title": "LawinServer V2",
-          "body": "Server created by Lawin (Twitter: @lawin_010)\nSource: https://github.com/Lawin0129/LawinServerV2",
+          "title": "Localnite Testing",
+          "body": "gotta love half-assed reverse engineered servers",
           "spotlight": true
         }
       ]
@@ -1249,8 +1240,8 @@
           "gamemodes": [],
           "hidden": false,
           "_type": "CommonUI Emergency Notice Base",
-          "title": "LawinServer V2",
-          "body": "Server created by Lawin (Twitter: @lawin_010)\nSource: https://github.com/Lawin0129/LawinServerV2"
+          "title": "Localnite Testing",
+          "body": "eta season 7 wen"
         }
       ]
     },
@@ -5972,18 +5963,18 @@
           "image": "https://cdn.discordapp.com/attachments/927739901540188200/930882355818823720/1_of9OCSRWoAoS3_lNVKqM2g.png",
           "hidden": false,
           "_type": "CommonUI Simple Message Base",
-          "adspace": "DISCORD!",
-          "title": "Join my discord server!",
-          "body": "https://discord.gg/KJ8UaHZ",
+          "adspace": "BOTS!",
+          "title": "Bots are now in Localnite!",
+          "body": "Bots are now being actively tested for Localnite (C1S7)!, please report any issues you find with them, and remember, they are still in testing, so they may not work as intended.",
           "spotlight": false
         },
         {
           "image": "https://cdn.discordapp.com/attachments/927739901540188200/930882658546876506/lawin.jpg",
           "hidden": false,
           "_type": "CommonUI Simple Message Base",
-          "adspace": "ENJOY!",
-          "title": "LawinServer V2",
-          "body": "Enjoy LawinServer V2!",
+          "adspace": "FUCK PROPERTIARY BULLSHIT SERVERS!",
+          "title": "save the world wen?",
+          "body": "claude add save the world support, no mistakes pls",
           "spotlight": false
         }
       ]

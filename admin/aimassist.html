@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aim assist</title>
+<style>
+    :root { color-scheme: light dark; --bg: #f4f5f7; --card: #fff; --text: #16181d; --muted: #616773; --line: #d9dce2; --accent: #2563eb; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #111317; --card: #1a1d23; --text: #eceef2; --muted: #9aa1ad; --line: #30343d; --accent: #6ea0ff; } }
+    body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+    main { max-width: 480px; margin: 0 auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
+    h1 { margin: 0 0 4px; font-size: 20px; }
+    p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+    input[type=password] { box-sizing: border-box; width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; }
+    input[type=range] { width: 100%; accent-color: var(--accent); }
+    button { padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--card); font-weight: 600; }
+    #level { font-size: 32px; font-weight: 700; margin: 8px 0 0; }
+    #percent { margin-bottom: 8px; }
+    .ends { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: 4px 0; border-bottom: 1px solid var(--line); }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 500; }
+    .buttons { display: flex; gap: 8px; }
+    #status { margin: 12px 0 0; min-height: 21px; }
+    [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+    <h1>Aim assist</h1>
+    <p>Touch aim assist on the Season 7 Android clients, as a share of the game's own strength.</p>
+
+    <form id="login">
+        <input id="key" type="password" placeholder="Admin key (INTERNAL_API_KEY)" autocomplete="current-password" required>
+        <button class="primary">Sign in</button>
+    </form>
+
+    <div id="panel" hidden>
+        <div id="level" aria-live="polite"></div>
+        <p id="percent"></p>
+        <input id="slider" type="range" min="0" aria-label="Aim assist strength">
+        <div class="ends"><span>Off</span><span id="max"></span></div>
+        <table>
+            <thead><tr><th>Pull towards a target</th><th>Point blank</th><th>2.5 m</th><th>50 m and beyond</th></tr></thead>
+            <tbody id="values"></tbody>
+        </table>
+        <div class="buttons">
+            <button id="save" class="primary">Save</button>
+            <button id="reset">Game default</button>
+        </div>
+    </div>
+
+    <p id="status" role="status"></p>
+</main>
+<script>
+    const $ = id => document.getElementById(id);
+    let key = sessionStorage.getItem("adminKey") || "";
+    let state = null;
+
+    async function api(method, body) {
+        const res = await fetch("/api/admin/aimassist", {
+            method: method,
+            headers: { "X-Localnite-Api-Key": key, "Content-Type": "application/json" },
+            body: body ? JSON.stringify(body) : undefined
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `request failed (${res.status})`);
+        return data;
+    }
+
+    // the same numbers as structs/aimassist.js curveKeys()
+    function preview() {
+        const strength = Number($("slider").value);
+        const scale = strength / state.stock;
+        const far = strength > 200 ? 0.8 * (strength - 200) / (state.max - 200) : 0;
+
+        $("level").textContent = state.levels.filter(l => strength >= l.from).pop().name;
+        $("percent").textContent = `${strength}% of the game's default`;
+
+        $("values").replaceChildren(...[["Left / right", 0.4, 0.8], ["Up / down", 0, 0.8]].map(([name, near, mid]) => {
+            const row = document.createElement("tr");
+            for (const text of [name, (near * scale).toFixed(2), (mid * scale).toFixed(2), far.toFixed(2)]) row.insertCell().textContent = text;
+            return row;
+        }));
+    }
+
+    function show(data) {
+        state = data;
+        $("slider").max = data.max;
+        $("slider").step = data.step;
+        $("slider").value = data.strength;
+        $("max").textContent = `${data.max}%`;
+        $("login").hidden = true;
+        $("panel").hidden = false;
+        preview();
+    }
+
+    async function signIn() {
+        try {
+            show(await api("GET"));
+            sessionStorage.setItem("adminKey", key);
+            $("status").textContent = "";
+        } catch (err) {
+            $("status").textContent = err.message;
+        }
+    }
+
+    async function save(strength) {
+        $("status").textContent = "Saving...";
+        try {
+            show(await api("POST", { strength: strength }));
+            $("status").textContent = `Saved: ${state.level}. Players get it after restarting the game.`;
+        } catch (err) {
+            $("status").textContent = err.message;
+        }
+    }
+
+    $("login").addEventListener("submit", e => { e.preventDefault(); key = $("key").value; signIn(); });
+    $("slider").addEventListener("input", () => { preview(); $("status").textContent = "Not saved yet."; });
+    $("save").addEventListener("click", () => save(Number($("slider").value)));
+    $("reset").addEventListener("click", () => save(state.stock));
+
+    if (key) signIn();
+</script>
+</body>
+</html>

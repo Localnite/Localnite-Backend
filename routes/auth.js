@@ -5,10 +5,59 @@ const bcrypt = require("bcrypt");
 
 const error = require("../structs/error.js");
 const functions = require("../structs/functions.js");
+const requireInternalKey = require("../structs/internalkey.js");
 
 const tokenCreation = require("../tokenManager/tokenCreation.js");
-const { verifyToken, verifyClient } = require("../tokenManager/tokenVerify.js");
+const { verifyToken, verifyTokenAllowBanned, verifyClient } = require("../tokenManager/tokenVerify.js");
 const User = require("../model/user.js");
+
+// A refresh token belongs to one client (one platform's app) of an account, not to the whole account. Signing in, signing out or killing a
+// session on the PC used to delete the account's only refresh token, so the phone's refresh failed with invalid_refresh_token (2026-12-06:
+// a Windows kill at 16:49 and the Android refresh at 18:01). Now only the same client's tokens are removed. Entries saved before clientId
+// was stored have no clientId and are removed as before, so nothing stale survives a new login.
+function DropRefreshTokens(accountId, clientId)
+{
+    for (let i = global.refreshTokens.length - 1; i >= 0; --i)
+    {
+        const entry = global.refreshTokens[i];
+
+        if (entry.accountId != accountId)
+            continue;
+
+        if (clientId && entry.clientId && entry.clientId != clientId)
+            continue; // another platform's session: leave it alone
+
+        global.refreshTokens.splice(i, 1);
+    }
+}
+
+// The client a session token was issued to (its "clid" claim), or null if it cannot be read.
+function ClientOfToken(token)
+{
+    try
+    {
+        const decoded = jwt.decode(String(token).replace("eg1~", ""));
+        return decoded && decoded.clid ? decoded.clid : null;
+    }
+    catch
+    {
+        return null;
+    }
+}
+
+
+// api to just create accounts, nothing more.
+app.post("/internal/account/create", requireInternalKey, async (req, res) => {
+    const { username, email, password } = req.body;
+
+    try {
+        const resp = await functions.registerUser(username, email, password);
+        return res.status(resp.status).json({ message: resp.message });
+    } catch {
+        return res.status(500).json({ message: "An unknown error has occurred." });
+    }
+});
+
 
 app.post("/account/api/oauth/token", async (req, res) => {
     let clientId;
@@ -52,7 +101,7 @@ app.post("/account/api/oauth/token", async (req, res) => {
         return;
 
         case "password":
-            if (!req.body.username || !req.body.password) return error.createError(
+            if (typeof req.body.username != "string" || typeof req.body.password != "string" || !req.body.username || !req.body.password) return error.createError(
                 "errors.com.epicgames.common.oauth.invalid_request",
                 "Username/password is required.", 
                 [], 1013, "invalid_request", 400, res
@@ -74,7 +123,7 @@ app.post("/account/api/oauth/token", async (req, res) => {
         break;
 
         case "refresh_token":
-            if (!req.body.refresh_token) return error.createError(
+            if (typeof req.body.refresh_token != "string" || !req.body.refresh_token) return error.createError(
                 "errors.com.epicgames.common.oauth.invalid_request",
                 "Refresh token is required.", 
                 [], 1013, "invalid_request", 400, res
@@ -112,7 +161,7 @@ app.post("/account/api/oauth/token", async (req, res) => {
         break;
 
         case "exchange_code":
-            if (!req.body.exchange_code) return error.createError(
+            if (typeof req.body.exchange_code != "string" || !req.body.exchange_code) return error.createError(
                 "errors.com.epicgames.common.oauth.invalid_request",
                 "Exchange code is required.", 
                 [], 1013, "invalid_request", 400, res
@@ -134,6 +183,13 @@ app.post("/account/api/oauth/token", async (req, res) => {
             req.user = await User.findOne({ accountId: exchange.accountId }).lean();
         break;
         
+        case "external_auth": 
+             error.createError(
+                    "errors.com.epicgames.account.no_account_found_for_external_auth",
+                    resp.message, [], 101, "invalid_grant", 400, res
+                );
+        return;
+
         default:
             error.createError(
                 "errors.com.epicgames.common.oauth.unsupported_grant_type",
@@ -143,20 +199,20 @@ app.post("/account/api/oauth/token", async (req, res) => {
         return;
     }
 
-    if (req.user.banned) return error.createError(
-        "errors.com.epicgames.account.account_not_active",
-        "You have been permanently banned from Fortnite.", 
-        [], -1, undefined, 400, res
-    );
+    // A banned account still gets a session: the game then asks the lightswitch service, which says the account is banned, and shows
+    // "You are currently banned from Fortnite" itself (see routes/lightswitch.js). Everything else refuses a banned account (verifyToken).
 
-    let refreshIndex = global.refreshTokens.findIndex(i => i.accountId == req.user.accountId);
-    if (refreshIndex != -1) global.refreshTokens.splice(refreshIndex, 1);
+    DropRefreshTokens(req.user.accountId, clientId);
 
-    let accessIndex = global.accessTokens.findIndex(i => i.accountId == req.user.accountId);
-    if (accessIndex != -1) {
-        global.accessTokens.splice(accessIndex, 1);
+    // Only this client's (platform's) old session is replaced. Removing the account's access token whatever the client was logged the phone out
+    // (401 on its next request) every time the same account signed in on the PC or a server.
+    for (let i = global.accessTokens.length - 1; i >= 0; --i) {
+        const entry = global.accessTokens[i];
+        if (entry.accountId != req.user.accountId || ClientOfToken(entry.token) != clientId) continue;
 
-        let xmppClient = global.Clients.find(i => i.accountId == req.user.accountId);
+        global.accessTokens.splice(i, 1);
+
+        let xmppClient = global.Clients.find(c => c.token == entry.token);
         if (xmppClient) xmppClient.client.close();
     }
 
@@ -188,7 +244,7 @@ app.post("/account/api/oauth/token", async (req, res) => {
     });
 });
 
-app.get("/account/api/oauth/verify", verifyToken, (req, res) => {
+app.get("/account/api/oauth/verify", verifyTokenAllowBanned, (req, res) => {
     let token = req.headers["authorization"].replace("bearer ", "");
     const decodedToken = jwt.decode(token.replace("eg1~", ""));
 
@@ -212,7 +268,7 @@ app.get("/account/api/oauth/verify", verifyToken, (req, res) => {
 
 app.get("/account/api/oauth/exchange", verifyToken, (req, res) => {
     return res.status(400).json({
-        "error": "This endpoint is deprecated, please use the discord bot to generate an exchange code."
+        "error": "This endpoint is deprecated, generate an exchange code on the account settings page (/account/settings)."
     });
     // remove the return code above if you still want to make use of this endpoint
 
@@ -257,10 +313,11 @@ app.delete("/account/api/oauth/sessions/kill/:token", (req, res) => {
         let xmppClient = global.Clients.find(i => i.token == object.token);
         if (xmppClient) xmppClient.client.close();
 
-        let refreshIndex = global.refreshTokens.findIndex(i => i.accountId == object.accountId);
-        if (refreshIndex != -1) global.refreshTokens.splice(refreshIndex, 1);
+        // The refresh token is kept: the mobile client kills its access token whenever the app is backgrounded or a request fails, then comes back
+        // with its saved refresh token. Dropping it here made that refresh fail with invalid_refresh_token and forced a full re-login every time.
+        // It still expires after 24 h and is replaced by the next login of that client.
     }
-    
+
     let clientIndex = global.clientTokens.findIndex(i => i.token == token);
     if (clientIndex != -1) global.clientTokens.splice(clientIndex, 1);
 

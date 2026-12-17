@@ -154,19 +154,39 @@ function getContentPages(req) {
     return contentpages;
 }
 
-function getItemShop() {
+function getItemShop(userAgent) {
     const catalog = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "responses", "catalog.json")).toString());
     const CatalogConfig = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "Config", "catalog_config.json").toString()));
 
     try {
         for (let value in CatalogConfig) {
+            if (CatalogConfig[value].disabled) continue;
             if (!Array.isArray(CatalogConfig[value].itemGrants)) continue;
-            if (CatalogConfig[value].itemGrants.length == 0) continue;
+
+            // "raw" entries are served exactly as they are
+            if (CatalogConfig[value].raw && CatalogConfig[value].storefront) {
+                let storefront = catalog.storefronts.find(p => p.name == CatalogConfig[value].storefront);
+                if (!storefront) storefront = catalog.storefronts[catalog.storefronts.push({ "name": CatalogConfig[value].storefront, "catalogEntries": [] }) - 1];
+
+                storefront.catalogEntries.push(...JSON.parse(JSON.stringify([].concat(CatalogConfig[value].raw))));
+                continue;
+            }
+
+            // entries in another storefront may have no item grants, e.g. a V-Bucks pack (see metaInfo MtxQuantity)
+            if (CatalogConfig[value].itemGrants.length == 0 && !CatalogConfig[value].storefront) continue;
             
             const CatalogEntry = {"devName":"","offerId":"","fulfillmentIds":[],"dailyLimit":-1,"weeklyLimit":-1,"monthlyLimit":-1,"categories":[],"prices":[{"currencyType":"MtxCurrency","currencySubType":"","regularPrice":0,"finalPrice":0,"saleExpiration":"9999-12-02T01:12:00Z","basePrice":0}],"meta":{"SectionId":"Featured","TileSize":"Small"},"matchFilter":"","filterWeight":0,"appStoreId":[],"requirements":[],"offerType":"StaticPrice","giftInfo":{"bIsEnabled":true,"forcedGiftBoxTemplateId":"","purchaseRequirements":[],"giftRecordIds":[]},"refundable":false,"metaInfo":[{"key":"SectionId","value":"Featured"},{"key":"TileSize","value":"Small"}],"displayAssetPath":"","itemGrants":[],"sortPriority":0,"catalogGroupPriority":0};
 
-            let i = catalog.storefronts.findIndex(p => p.name == (value.toLowerCase().startsWith("daily") ? "BRDailyStorefront" : "BRWeeklyStorefront"));
+            // "storefront" puts the entry in another storefront (created when missing), e.g. the real money store
+            const storefrontName = CatalogConfig[value].storefront || (value.toLowerCase().startsWith("daily") ? "BRDailyStorefront" : "BRWeeklyStorefront");
+            let i = catalog.storefronts.findIndex(p => p.name == storefrontName);
+            if (i == -1 && CatalogConfig[value].storefront) i = catalog.storefronts.push({ "name": storefrontName, "catalogEntries": [] }) - 1;
             if (i == -1) continue;
+            let founderCheck = catalog.storefronts.findIndex(p => p.name == "FoundersPack");
+            if (founderCheck !== -1 && value.toLowerCase().startsWith("founderspack")) {
+                continue;
+            }
+
 
             if (value.toLowerCase().startsWith("daily")) {
                 // Make featured items appear on the left side of the screen
@@ -185,7 +205,7 @@ function getItemShop() {
             }
 
             CatalogEntry.prices = [{
-                "currencyType": "MtxCurrency",
+                "currencyType": CatalogConfig[value].currencyType || "MtxCurrency",
                 "currencySubType": "",
                 "regularPrice": CatalogConfig[value].price,
                 "finalPrice": CatalogConfig[value].price,
@@ -193,16 +213,44 @@ function getItemShop() {
                 "basePrice": CatalogConfig[value].price
             }];
 
-            if (CatalogEntry.itemGrants.length > 0) {
-                let uniqueIdentifier = crypto.createHash("sha1").update(`${JSON.stringify(CatalogConfig[value].itemGrants)}_${CatalogConfig[value].price}`).digest("hex");
+            // Entries outside of the BR shop are not "Featured" tiles, the real money store lists them with an appStoreId per platform
+            if (CatalogConfig[value].storefront) {
+                CatalogEntry.meta = {};
+                CatalogEntry.metaInfo = Array.isArray(CatalogConfig[value].metaInfo) ? CatalogConfig[value].metaInfo : [];
+                CatalogEntry.giftInfo.bIsEnabled = false;
+            }
 
-                CatalogEntry.devName = uniqueIdentifier;
-                CatalogEntry.offerId = uniqueIdentifier;
+            if (CatalogConfig[value].title) CatalogEntry.title = CatalogConfig[value].title;
+            if (CatalogConfig[value].description) CatalogEntry.description = CatalogConfig[value].description;
+            if (CatalogConfig[value].displayAssetPath) CatalogEntry.displayAssetPath = CatalogConfig[value].displayAssetPath;
+
+            if (CatalogEntry.itemGrants.length > 0 || CatalogConfig[value].storefront) {
+                let uniqueIdentifier = crypto.createHash("sha1").update(`${JSON.stringify(CatalogConfig[value].itemGrants)}_${CatalogConfig[value].price}${CatalogConfig[value].storefront ? `_${value}` : ""}`).digest("hex");
+
+                // The real money store offers use 32 character upper case ids, with the id of every app store in appStoreId
+                if (CatalogConfig[value].storefront) {
+                    uniqueIdentifier = crypto.createHash("md5").update(uniqueIdentifier).digest("hex");
+                    CatalogEntry.devName = CatalogConfig[value].title || value;
+                    CatalogEntry.offerId = uniqueIdentifier.toUpperCase();
+                    if (CatalogConfig[value].currencyType == "RealMoney") CatalogEntry.appStoreId = ["", uniqueIdentifier, "", "", "", "", "", "", ""];
+                } else {
+                    CatalogEntry.devName = uniqueIdentifier;
+                    CatalogEntry.offerId = uniqueIdentifier;
+                }
 
                 catalog.storefronts[i].catalogEntries.push(CatalogEntry);
             }
         }
     } catch {}
+
+    // Clients older than season 7 (CL < 4500000, e.g. 2.3.0 = CL 3847564) do not have the 7.x-only content: an offer whose first grant cannot be
+    // resolved makes UFortDirectAcquisitionOfferInfo::GetFirstGrantItemDefinition return null and the Item Shop widget crashes the title.
+    const clMatch = /CL-(\d+)/.exec(userAgent || "");
+    if (clMatch && Number(clMatch[1]) < 4500000) {
+        catalog.storefronts = catalog.storefronts.filter(sf => sf.name != "BRSeason7");
+        for (const sf of catalog.storefronts)
+            sf.catalogEntries = (sf.catalogEntries || []).filter(e => !(e.itemGrants || []).some(g => /_mod_/i.test(g.templateId || "")));
+    }
 
     return catalog;
 }
@@ -271,14 +319,14 @@ function getPresenceFromUser(fromId, toId, offline) {
     ClientData.client.send(xml.toString());
 }
 
-async function registerUser(discordId, username, email, plainPassword) {
+async function registerUser(username, email, plainPassword) {
     email = email.toLowerCase();
 
-    if (!discordId || !username || !email || !plainPassword) return { message: "Username/email/password is required.", status: 400 };
+    if (!username || !email || !plainPassword) return { message: "Username/email/password is required.", status: 400 };
 
-    if (await User.findOne({ discordId })) return { message: "You already created an account!", status: 400 };
 
     const accountId = MakeID().replace(/-/ig, "");
+    const matchmakingId = MakeID().replace(/-/ig, "");
 
     // filters
     const emailFilter = /^([a-zA-Z0-9_\.\-])+\@(([a-zA-Z0-9\-])+\.)+([a-zA-Z0-9]{2,4})+$/;
@@ -297,7 +345,7 @@ async function registerUser(discordId, username, email, plainPassword) {
     const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
     try {
-        await User.create({ created: new Date().toISOString(), discordId, accountId, username, username_lower: username.toLowerCase(), email, password: hashedPassword }).then(async (i) => {
+        await User.create({ created: new Date().toISOString(), accountId, username, username_lower: username.toLowerCase(), email, password: hashedPassword, matchmakingId }).then(async (i) => {
             await Profile.create({ created: i.created, accountId: i.accountId, profiles: profileManager.createProfiles(i.accountId) });
             await Friends.create({ created: i.created, accountId: i.accountId });
         });

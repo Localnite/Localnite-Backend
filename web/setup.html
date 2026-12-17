@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setup</title>
+<style>
+:root { --bg: #14161f; --panel: #1c1f2d; --line: #2d3148; --text: #e6e8f2; --muted: #989eb8; --accent: #4f8df5; --danger: #e2574c; --ok: #55d48a; --warn: #e0a84a; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; min-height: 100vh; display: grid; place-items: center; padding: 16px; }
+[hidden] { display: none !important; }
+.box { width: 100%; max-width: 460px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
+h1 { margin: 0 0 4px; font-size: 20px; }
+.lead { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+.steps { display: flex; gap: 6px; margin-bottom: 20px; }
+.steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+.steps span.on { background: var(--accent); }
+.steps span.done { background: var(--ok); }
+label { display: block; margin: 14px 0 6px; font-size: 13px; color: var(--muted); }
+input { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: inherit; font: inherit; }
+input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.hint { margin-top: 6px; font-size: 13px; color: var(--muted); }
+.note { margin-top: 14px; padding: 10px 12px; border-left: 3px solid var(--warn); background: var(--bg); border-radius: 4px; font-size: 14px; }
+.btn { width: 100%; margin-top: 18px; padding: 10px 14px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; text-decoration: none; display: block; text-align: center; }
+.btn:disabled { opacity: .5; cursor: default; }
+.msg { min-height: 20px; margin-top: 12px; font-size: 14px; color: var(--danger); }
+code { background: var(--bg); padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="box">
+    <h1>Set up this server</h1>
+    <p class="lead" id="lead">Two accounts to make, then you are ready.</p>
+    <div class="steps"><span id="s0"></span><span id="s1"></span><span id="s2"></span></div>
+
+    <!-- 0: key -->
+    <form id="keyForm" hidden>
+        <label for="key">INTERNAL_API_KEY</label>
+        <input id="key" type="password" autocomplete="off" required>
+        <div class="hint">The key from <code>.env</code> in the backend's folder. It proves you run this server.</div>
+        <div class="note" id="noKey" hidden>No <code>INTERNAL_API_KEY</code> is set. Add the line the backend printed when it started to <code>.env</code> and restart it.</div>
+        <button class="btn">Continue</button>
+    </form>
+
+    <!-- 1: admin -->
+    <form id="adminForm" hidden>
+        <p class="lead" style="margin-top:-6px">Make your own account. It becomes the admin and can open the admin panel at <code>/admin</code>.</p>
+        <label for="aUser">Username</label>
+        <input id="aUser" autocomplete="username" minlength="3" maxlength="24" required>
+        <label for="aEmail">Email</label>
+        <input id="aEmail" type="email" autocomplete="off" required>
+        <div class="note">Do not use a real email address. This server has no mail, nothing is ever sent to it. Something like <code>me@localnite.lan</code> is fine.</div>
+        <label for="aPass">Password</label>
+        <input id="aPass" type="password" autocomplete="new-password" minlength="8" maxlength="127" required>
+        <div class="hint">At least 8 characters.</div>
+        <button class="btn">Create my account</button>
+    </form>
+
+    <!-- 2: host -->
+    <form id="hostForm" hidden>
+        <p class="lead" style="margin-top:-6px">Make the Host account. The game servers log in with it to host matches. Nobody plays on it. Pick its details, the backend keeps them to start the servers.</p>
+        <label for="hUser">Host username</label>
+        <input id="hUser" value="Host" autocomplete="off" minlength="3" maxlength="24" required>
+        <div class="hint">Anything you like, Host is fine.</div>
+        <label for="hEmail">Host email</label>
+        <input id="hEmail" type="email" value="host@host.lan" autocomplete="off" required>
+        <div class="hint">Not a real address either, it is only the login.</div>
+        <label for="hPass">Host password</label>
+        <input id="hPass" type="password" autocomplete="new-password" minlength="8" maxlength="127" required>
+        <div class="hint">At least 8 characters. Different from your own password.</div>
+        <button class="btn">Create the Host account</button>
+    </form>
+
+    <!-- done -->
+    <div id="done" hidden>
+        <p class="lead">Both accounts are made. Sign in to the admin panel with your account to finish the rest (invite keys for your players, snow, the timeline).</p>
+        <a class="btn" href="/admin">Open the admin panel</a>
+    </div>
+
+    <div class="msg" id="msg"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const FORMS = { key: "keyForm", admin: "adminForm", host: "hostForm", done: "done" };
+let key = "";
+
+function show(step) {
+    for (const [name, id] of Object.entries(FORMS)) $(id).hidden = name != step;
+
+    const index = { key: 0, admin: 1, host: 2, done: 3 }[step];
+    ["s0", "s1", "s2"].forEach((id, i) => $(id).className = i < index ? "done" : i == index ? "on" : "");
+    $("lead").hidden = step == "done";
+    $("msg").textContent = "";
+}
+
+async function api(path, body) {
+    const response = await fetch("/api/setup/" + path, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { "Content-Type": "application/json", "X-Localnite-Api-Key": key },
+        body: body === undefined ? undefined : JSON.stringify(body)
+    });
+
+    return { status: response.status, data: await response.json().catch(() => ({})) };
+}
+
+async function step(path, body) {
+    const { status, data } = await api(path, body);
+
+    if (status == 401) { show("key"); key = ""; $("msg").textContent = "That is not the right key."; return; }
+    if (status == 409 && data.error == "The setup is already done.") { location.href = "/"; return; }
+    if (status >= 400) { $("msg").textContent = data.error || "Something went wrong."; return; }
+
+    show(data.step);
+}
+
+$("keyForm").onsubmit = async event => {
+    event.preventDefault();
+    key = $("key").value;
+    await step("begin", {});
+};
+$("adminForm").onsubmit = event => { event.preventDefault(); step("admin", { username: $("aUser").value, email: $("aEmail").value, password: $("aPass").value }); };
+$("hostForm").onsubmit = event => { event.preventDefault(); step("host", { username: $("hUser").value, email: $("hEmail").value, password: $("hPass").value }); };
+
+api("status").then(({ data }) => {
+    if (data.needed === false) return location.href = "/";
+    $("noKey").hidden = data.keyConfigured !== false;
+    show("key");
+});
+</script>
+</body>
+</html>

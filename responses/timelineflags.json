@@ -1,0 +1,140 @@
+{
+    "//": "The event flags and seasonal events this backend ships with. They are copied into the database (admin panel > Timeline / Seasonal events) the first time they are seen, and new ones added here appear after an update. The admin panel keeps the enabled switch, the dates and the servers; the rest (name, description, seasons, builds) is refreshed from this file until it is edited in the panel, and 'Reset to shipped' puts it back.",
+    "///": "id: never changes. eventType: sent to the game as-is. seasons: empty = every season. builds: the exact builds that get it, written as text exactly as the game writes the version (\"3.5\", \"5.10\", \"7.30\"). fromBuild / toBuild: a range of builds instead, also text (\"\" = no limit), only used when builds is empty. enabled: whether it is on until somebody changes it. serverArg / yearlyFrom / yearlyTo / seasonal: seasonal events that add an argument to game servers while active (yearlyFrom and yearlyTo are MM-DD). linkedTo: the id of another entry in this file that this one follows, e.g. \"linkedTo\": \"seasonal-winterfest\": it is then active exactly when that entry is, and uses its dates. The entry it follows must not follow another one. Like the rest of the definition, the link is only refreshed from this file until it is changed in the panel.",
+    "events": [
+        {
+            "id": "s3-comet-phase-1",
+            "label": "Season 3 comet, phase 1",
+            "description": "Comet Phase 1 (Spring2018Phase1).",
+            "eventType": "EventFlag.Spring2018Phase1",
+            "seasons": [3],
+            "fromBuild": "3.0",
+            "toBuild": "3.6",
+            "enabled": false
+        },
+        {
+            "id": "s3-comet-phase-2",
+            "label": "Season 3 comet, phase 2",
+            "description": "Comet Phase 2 (Spring2018Phase2).",
+            "eventType": "EventFlag.Spring2018Phase2",
+            "seasons": [3],
+            "fromBuild": "3.1",
+            "toBuild": "3.6",
+            "enabled": false
+        },
+        {
+            "id": "s3-comet-phase-3",
+            "label": "Season 3 comet, phase 3",
+            "description": "Comet Phase 3 (Spring2018Phase3).",
+            "eventType": "EventFlag.Spring2018Phase3",
+            "seasons": [3],
+            "fromBuild": "3.3",
+            "toBuild": "3.6",
+            "enabled": false
+        },
+        {
+            "id": "s3-comet-phase-4",
+            "label": "Season 3 comet, phase 4",
+            "description": "Comet's final phase, Last phase before Season 4 (Spring2018Phase4).",
+            "eventType": "EventFlag.Spring2018Phase4",
+            "seasons": [3],
+            "fromBuild": "3.4",
+            "toBuild": "3.6",
+            "enabled": false
+        },
+        {
+            "id": "s7-frostnite",
+            "label": "Frostnite",
+            "description": "Enables the Save the World 'Frostnite' event.",
+            "eventType": "EventFlag.Frostnite",
+            "seasons": [7],
+            "fromBuild": "7.10",
+            "toBuild": "7.40",
+            "enabled": false
+        },
+        {
+            "id": "s7-14-days",
+            "label": "14 Days of Fortnite",
+            "description": "Enables the '14 Days of Fortnite' challenges.",
+            "eventType": "EventFlag.LTM_14DaysOfFortnite",
+            "seasons": [7],
+            "fromBuild": "7.10",
+            "toBuild": "7.40",
+            "linkedTo": "seasonal-winterfest",
+            "enabled": false
+        },
+        {
+            "id": "s7-festivus",
+            "label": "Festivus Concert Stage",
+            "description": "Enables the Marshmello concert stage in Pleasant Park.",
+            "eventType": "EventFlag.LTE_Festivus",
+            "seasons": [7],
+            "builds": ["7.30"],
+            "enabled": false
+        },
+        {
+            "id": "s7-winter-deimos",
+            "label": "Winter Deimos",
+            "description": "Unknown.",
+            "eventType": "EventFlag.LTM_WinterDeimos",
+            "seasons": [7],
+            "enabled": false
+        },
+        {
+            "id": "s7-overtime",
+            "label": "S7 Overtime",
+            "description": "Enables Season 7's 'Overtime' Challenges.",
+            "eventType": "EventFlag.LTE_S7_OverTime",
+            "seasons": [7],
+            "builds": ["7.40"],
+            "enabled": false
+        },
+        {
+            "id": "s5-anniversary-2018-br",
+            "label": "Anniversary 2018 (Battle Royale)",
+            "description": "Fortnite's 1st Anniversary event in Battle Royale. (unsure what this does, have not tested yet)",
+            "eventType": "EventFlag.Anniversary2018_BR",
+            "seasons": [5],
+            "enabled": false
+        },
+        {
+            "id": "s5-birthday-battle-bus",
+            "label": "Birthday Battle Bus",
+            "description": "Enables the birthday-themed Battle Bus.",
+            "eventType": "EventFlag.BirthdayBattleBus",
+            "seasons": [5],
+            "builds": ["5.10", "9.41", "14.20", "18.00"],
+            "enabled": false
+        },
+        {
+            "id": "seasonal-winterfest",
+            "label": "Winterfest",
+            "description": "Holiday event content on the game server.",
+            "seasonal": true,
+            "serverArg": "-ADAMANTIUM_WINTERFEST",
+            "yearlyFrom": "12-14",
+            "yearlyTo": "01-03",
+            "enabled": false
+        },
+        {
+            "id": "seasonal-fortnitemares",
+            "label": "Fortnitemares",
+            "description": "Halloween event content on the game server.",
+            "seasonal": true,
+            "serverArg": "-ADAMANTIUM_FORTNITEMARES",
+            "yearlyFrom": "10-15",
+            "yearlyTo": "11-01",
+            "enabled": false
+        },
+        {
+            "id": "seasonal-birthday",
+            "label": "Birthday",
+            "description": "Birthday event content on the game server.",
+            "seasonal": true,
+            "serverArg": "-ADAMANTIUM_BIRTHDAY",
+            "yearlyFrom": "09-26",
+            "yearlyTo": "10-02",
+            "enabled": false
+        }
+    ]
+}

@@ -3,11 +3,12 @@ const app = express.Router();
 
 const { verifyToken, verifyClient } = require("../tokenManager/tokenVerify.js");
 const functions = require("../structs/functions.js");
+const timelineEvents = require("../structs/timelineevents.js");
 
-app.get("/fortnite/api/calendar/v1/timeline", (req, res) => {
+app.get("/fortnite/api/calendar/v1/timeline", async (req, res) => {
     const memory = functions.GetVersionInfo(req);
 
-    let activeEvents = [
+    var activeEvents = [
         {
             "eventType": `EventFlag.Season${memory.season}`,
             "activeUntil": "9999-01-01T00:00:00.000Z",
@@ -19,6 +20,9 @@ app.get("/fortnite/api/calendar/v1/timeline", (req, res) => {
             "activeSince": "2020-01-01T00:00:00.000Z"
         }
     ];
+
+    // everything else (the events listed in responses/timelineflags.json, and any key added in the admin panel) is kept in the database, see structs/timelineevents.js
+    activeEvents.push(...await timelineEvents.activeEventsFor(memory));
 
     res.json({
         channels: {

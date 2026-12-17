@@ -1,0 +1,79 @@
+{
+  "mongodb": {
+    "database": "mongodb://127.0.0.1/lawinserver"
+  },
+  "accounts": {
+    "//": "Whether anybody can create an account on the account settings page. Off by default. Accounts can still be made with POST /internal/account/create (INTERNAL_API_KEY).",
+    "AllowSignUp": false
+  },
+  "chat": {
+    "//": "Disabling global chat can help the server to perform faster as less resources are used.",
+    "EnableGlobalChat": true
+  },
+  "matchmaking": {
+    "//": "Disables matchmaking service, does not actually stop the matchmaker service from starting though.",
+    "DisableMatchMaking": false,
+    "///": "Used to start a game server automatically when a match is requested. The redirect dll and the server dll are expected to be in the same directory as the launcher.",
+    "LauncherPath": "/path/to/localnite-launcher",
+    "////": "Build folder (the one containing FortniteGame and Engine) to launch the server from, keyed by season.",
+    "ServerBuildPaths": {
+      "//": "The general naming scheme should be S<season number>_<minor version>, so in practice for C1S7 it would be 'S7_0' and for it's final patch it would be 'S7_40",
+      "S7_30": "/path/to/Fortnite/Season 7"
+    },
+    "/////": "Account the server logs in with (passed to the launcher as the email and password).",
+    "HostUsername": "host@example.com",
+    "HostPassword": "change-me-host-password",
+    "//////": "Automatic matches. When true, the backend starts a game server (through the launcher) for players looking for a match and stops it when the match is over. When false, the matchmaker sends everybody to gameServerIP and the server is started by hand.",
+    "/////////////": "Extra game arguments for every server this backend starts. Servers of one build share its reboot.ini, so settings that differ per server go here, e.g. [\"-reboot.Bots.Count=20\", \"-reboot.SaveTheWorld.Enabled=false\"]. See RebootConfig.h in Reboot.",
+    "RebootArgs": [],
+    "//////////////": "Save the World finds its game with a session search, not the ticket. Zone servers register themselves with the backend (Reboot [SaveTheWorld] Matchmaking=true: their game port, reservation beacon port and party size) and the search offers the open ones (matchmaker/stwsessions.js). Address is what clients connect to: 127.0.0.1 when they play on this machine, the public address on a host.",
+    "StwServer": {
+      "Enabled": true,
+      "Address": "127.0.0.1",
+      "Region": "EU",
+      "//": "AutoStart: when a player queues for a mission no Zone server plays, start one for it (matchmaker/stwlauncher.js). ServerDll is the Reboot build for Zone servers; MaxServers how many run at once; a server is stopped BootSeconds after start if it never registered, EmptySeconds after it has nobody in it, DoneSeconds after its mission is over.",
+      "AutoStart": {
+        "Enabled": true,
+        "ServerDll": "/path/to/Project Reboot 3.0.dll",
+        "ProtonTag": "GE-Proton11-11",
+        "MaxServers": 2,
+        "BootSeconds": 240,
+        "EmptySeconds": 300,
+        "DoneSeconds": 30
+      }
+    },
+    "AutoCreateMatches": true,
+    "MaxServers": 4,
+    "GamePortMin": 7777,
+    "GamePortMax": 7888,
+    "/////////////////": "Several servers can run at once, up to MaxServers. Each gets a random free UDP port between GamePortMin and GamePortMax, passed to the game as -PORT. A port that is in use is skipped. gameServerIP's port is only used to spot a server started by hand.",
+    "PreWarmEnabled": false,
+    "PreWarmKey": "S7_30",
+    "PreWarmDelaySeconds": 0,
+    "PreWarmIdleTimeoutSeconds": 0,
+    "///////": "A server started for a player who leaves the queue before joining closes itself after this many seconds. The warmed server uses PreWarmIdleTimeoutSeconds instead.",
+    "IdleServerSeconds": 180,
+    "////////////": "PreWarmIdleTimeoutSeconds: 0 keeps the warmed server idling 24/7 with no restart. Set it to a positive number (e.g. 600) if you want the warm server to close after that many idle seconds and a fresh one to be warmed in its place.",
+    "////////": "Seconds after the latest player joined before the bots are added (every new player starts it again).",
+    "JoinWindowSeconds": 15,
+    "/////////": "Seconds between the last bot being added and the bus countdown starting, and how long that countdown is.",
+    "BusPauseSeconds": 3.5,
+    "BusCountdownSeconds": 10,
+    "//////////": "Seconds with nobody connected (once the bots are in) before the server closes; and seconds after the match has a winner before it closes even with players still connected. A match has no other time limit.",
+    "DrainGraceSeconds": 10,
+    "MatchEndGraceSeconds": 90,
+    "///////////": "How long a server may take to become ready, and how long a player may wait in the queue.",
+    "ServerStartTimeoutSeconds": 240,
+    "QueueTimeoutSeconds": 900,
+    "ProtonTag": "GE-Proton11-12"
+  },
+  "mobileContent": {
+    "enabled": true,
+    "//": "The URL for MobileCDN, used by mobile clients (iOS Android) to install the actual game, you need this if you want mobile support.",
+    "distribution": "http://localhost:5001"
+  },
+  "matchmakerIP": "localhost:5594",
+  "gameServerIP": "127.0.0.1",
+  "gameserverPORT": 7777,
+  "PORT": 5000
+}

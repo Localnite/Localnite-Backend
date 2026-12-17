@@ -3,7 +3,7 @@ const app = express.Router();
 
 const error = require("../structs/error.js");
 
-const { verifyToken, verifyClient } = require("../tokenManager/tokenVerify.js");
+const { verifyToken, verifyTokenAllowBanned, verifyClient } = require("../tokenManager/tokenVerify.js");
 const User = require("../model/user.js");
 
 app.get("/account/api/public/account", async (req, res) => {
@@ -22,7 +22,7 @@ app.get("/account/api/public/account", async (req, res) => {
     }
 
     if (Array.isArray(req.query.accountId)) {
-        let users = await User.find({ accountId: { $in: req.query.accountId }, banned: false }).lean();
+        let users = await User.find({ accountId: { $in: req.query.accountId.filter(id => typeof id == "string") }, banned: false }).lean();
 
         if (users) {
             for (let user of users) {
@@ -85,7 +85,7 @@ app.get("/api/v1/search/:accountId", async (req, res) => {
         undefined, 1001, undefined, 400, res
     );
 
-    let users = await User.find({ username_lower: new RegExp(`^${req.query.prefix.toLowerCase()}`), banned: false }).lean();
+    let users = await User.find({ username_lower: new RegExp(`^${req.query.prefix.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), banned: false }).lean();
 
     for (let user of users) {
         if (response.length >= 100) break;
@@ -107,7 +107,9 @@ app.get("/api/v1/search/:accountId", async (req, res) => {
     res.json(response);
 });
 
-app.get("/account/api/public/account/:accountId", verifyToken, (req, res) => {
+// verifyTokenAllowBanned: the game reads its account right after logging in, before it asks the lightswitch service whether the account is
+// banned (and shows its ban message). Refusing it here made a banned player's login fail with no message and the game drop its own session.
+app.get("/account/api/public/account/:accountId", verifyTokenAllowBanned, (req, res) => {
     res.json({
         id: req.user.accountId,
         displayName: req.user.username,
