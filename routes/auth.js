@@ -202,18 +202,25 @@ app.post("/account/api/oauth/token", async (req, res) => {
     // A banned account still gets a session: the game then asks the lightswitch service, which says the account is banned, and shows
     // "You are currently banned from Fortnite" itself (see routes/lightswitch.js). Everything else refuses a banned account (verifyToken).
 
-    DropRefreshTokens(req.user.accountId, clientId);
+    // The Host account is what every game server logs in with, several at once (multiple matches, Zone servers): a new login must not end the
+    // session of the servers that are already running, so its old tokens are left alone (they expire on their own).
+    const isHost = req.user.accountId == require("../structs/setup.js").hostAccountId();
 
-    // Only this client's (platform's) old session is replaced. Removing the account's access token whatever the client was logged the phone out
-    // (401 on its next request) every time the same account signed in on the PC or a server.
-    for (let i = global.accessTokens.length - 1; i >= 0; --i) {
-        const entry = global.accessTokens[i];
-        if (entry.accountId != req.user.accountId || ClientOfToken(entry.token) != clientId) continue;
+    if (!isHost) {
+        DropRefreshTokens(req.user.accountId, clientId);
 
-        global.accessTokens.splice(i, 1);
+        // Only this client's (platform's) old session is replaced. Removing the account's access token whatever the client was logged the phone out
+        // (401 on its next request) every time the same account signed in on the PC or a server.
+        for (let i = global.accessTokens.length - 1; i >= 0; --i) {
+            const entry = global.accessTokens[i];
+            if (entry.accountId != req.user.accountId || ClientOfToken(entry.token) != clientId) continue;
 
-        let xmppClient = global.Clients.find(c => c.token == entry.token);
-        if (xmppClient) xmppClient.client.close();
+            global.accessTokens.splice(i, 1);
+
+            let xmppClient = global.Clients.find(c => c.token == entry.token);
+            if (xmppClient) xmppClient.client.close();
+        }
+
     }
 
     const deviceId = functions.MakeID().replace(/-/ig, "");

@@ -132,7 +132,7 @@ wss.on('connection', async (ws, req) => {
                 let object = global.accessTokens.find(i => i.token == decodedBase64[2]);
                 if (!object) return Error(ws);
 
-                if (global.Clients.find(i => i.accountId == object.accountId)) return Error(ws);
+                if (!isHostAccount(object.accountId) && global.Clients.find(i => i.accountId == object.accountId)) return Error(ws);
 
                 let user = await User.findOne({ accountId: object.accountId, banned: false }).lean();
                 if (!user) return Error(ws);
@@ -157,7 +157,7 @@ wss.on('connection', async (ws, req) => {
                         if (resource || !accountId) return;
                         if (!msg.root.children.find(i => i.name == "bind")) return;
 
-                        if (global.Clients.find(i => i.accountId == accountId)) return Error(ws);
+                        if (!isHostAccount(accountId) && global.Clients.find(i => i.accountId == accountId)) return Error(ws);
 
                         let findResource = msg.root.children.find(i => i.name == "bind").children.find(i => i.name == "resource");
 
@@ -404,6 +404,12 @@ wss.on('connection', async (ws, req) => {
     
     ws.on('close', () => { connectionClosed = true; clientExists = false; RemoveClient(ws, joinedMUCs); });
 });
+
+// The Host account is the login of every game server, and several run at once: it may have more than one XMPP connection
+function isHostAccount(accountId) {
+    const host = require("../structs/setup.js").hostAccountId();
+    return !!host && host == accountId;
+}
 
 function Error(ws) {
     ws.send(XMLBuilder.create("close").attribute("xmlns", "urn:ietf:params:xml:ns:xmpp-framing").toString());
