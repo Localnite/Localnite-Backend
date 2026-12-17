@@ -16,6 +16,8 @@ const hostName = (name) => {
 
 const publicIp = () => process.env.PUBLIC_IP || undefined;
 const domain = () => hostName("DOMAIN");
+// The host of the XMPP / matchmaking websocket listener when it is not the backend's DOMAIN (e.g. its own subdomain behind a proxy)
+const xmppDomain = () => hostName("XMPP_DOMAIN") || domain();
 // The name in players' voice addresses. It doesn't have to resolve, but FortVoice's REALM must be the same
 const realm = () => hostName("REALM") || "localnite.lan";
 const xmppPort = () => port("XMPP_PORT") || 5594;
@@ -35,7 +37,7 @@ function withEnv(config) {
     if (publicIp() || port("GAMESERVER_PORT")) result.gameServerIP = `${publicIp() || gameHost}:${port("GAMESERVER_PORT") || gamePort || 7777}`;
 
     const [matchHost] = String(config.matchmakerIP || "127.0.0.1").split(":");
-    if (domain() || publicIp() || port("XMPP_PORT") || port("XMPP_PUBLIC_PORT")) result.matchmakerIP = `${domain() || publicIp() || matchHost}:${xmppPublicPort()}`;
+    if (xmppDomain() || publicIp() || port("XMPP_PORT") || port("XMPP_PUBLIC_PORT")) result.matchmakerIP = `${xmppDomain() || publicIp() || matchHost}:${xmppPublicPort()}`;
 
     return result;
 }
@@ -49,11 +51,11 @@ function withHost(url, host, newPort) {
 }
 
 const xmppAddr = (url) => {
-    if (!domain() && !port("XMPP_PORT") && !port("XMPP_PUBLIC_PORT") && !secure()) return url;
+    if (!xmppDomain() && !port("XMPP_PORT") && !port("XMPP_PUBLIC_PORT") && !secure()) return url;
 
     const result = new URL(url);
     result.protocol = `${wsScheme()}:`;
-    if (domain()) result.hostname = domain();
+    if (xmppDomain()) result.hostname = xmppDomain();
     if (port("XMPP_PORT") || port("XMPP_PUBLIC_PORT")) result.port = String(xmppPublicPort());
     return result.toString().replace(/\/$/, "");
 };
@@ -96,4 +98,4 @@ function hotfix(name, text) {
     }).join("\n");
 }
 
-module.exports = { withEnv, withHost, hotfix, publicIp, domain, realm, xmppPort, secure, wsScheme };
+module.exports = { withEnv, withHost, hotfix, publicIp, domain, realm, xmppPort, xmppDomain, secure, wsScheme };
