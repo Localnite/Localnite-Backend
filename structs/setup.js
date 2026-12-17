@@ -83,6 +83,12 @@ function hostLogin() {
     return hostCache ? { email: hostCache.email, password: hostCache.password } : null;
 }
 
+// Same, but when this process has no copy (the setup was finished by another backend process, or after this one started) it reads the database first.
+async function hostLoginFresh() {
+    if (!hostCache) await load().catch(() => {});
+    return hostLogin();
+}
+
 // the Host account's id, or null: it is the game servers' login, not a player
 function hostAccountId() {
     return hostId;
@@ -94,4 +100,4 @@ function setHostForTests(login, accountId = null) {
     hostId = accountId;
 }
 
-module.exports = { step, setStep, needed, saveHost, load, hostLogin, hostAccountId, setHostForTests };
+module.exports = { step, setStep, needed, saveHost, load, hostLogin, hostLoginFresh, hostAccountId, setHostForTests };

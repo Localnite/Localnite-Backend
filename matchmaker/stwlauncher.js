@@ -113,7 +113,9 @@ function start(mission) {
         return null;
     }
 
-    const host = require("../structs/setup.js").hostLogin();
+    const setup = require("../structs/setup.js");
+    const host = setup.hostLogin();
+    if (!host) setup.load().catch(() => {}); // set up after this process started: read it now, the next search finds it
     const launcher = mm.LauncherPath;
     const buildPath = (mm.ServerBuildPaths || {}).S7_30;
     const dlls = launcher && fs.existsSync(launcher) ? require("../structs/launcherdlls.js").find(path.dirname(launcher), mm, ["redirect"]) : {};

@@ -392,7 +392,7 @@ async function spawnServer(key, opts) {
         const paths = cfg.ServerBuildPaths || {};
         const buildPath = paths[key];
         const launcher = cfg.LauncherPath;
-        const host = require("../structs/setup.js").hostLogin();
+        const host = await require("../structs/setup.js").hostLoginFresh();
         const dlls = launcher && fs.existsSync(launcher) ? require("../structs/launcherdlls.js").find(path.dirname(launcher), cfg) : {};
         const problem = !launcher || !fs.existsSync(launcher) ? `the launcher '${launcher}' does not exist`
             : !buildPath || !fs.existsSync(buildPath) ? `the build folder '${buildPath}' for ${key} does not exist`
