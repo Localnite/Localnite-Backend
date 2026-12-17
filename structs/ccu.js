@@ -10,8 +10,11 @@ let timer = null;
 
 const dayOf = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
+// players only: the Host account the game servers log in with does not count
 function online() {
-    return new Set((global.Clients || []).map(client => client.accountId)).size;
+    const host = require("./setup.js").hostAccountId();
+
+    return new Set((global.Clients || []).map(client => client.accountId).filter(id => id != host)).size;
 }
 
 async function sample() {
@@ -57,4 +60,4 @@ function peaks() {
     };
 }
 
-module.exports = { start, peaks, sample, _reset() { allTime = { value: 0, at: null }; today = { value: 0, at: null, day: "" }; if (timer) { clearInterval(timer); timer = null; } } };
+module.exports = { start, online, peaks, sample, _reset() { allTime = { value: 0, at: null }; today = { value: 0, at: null, day: "" }; if (timer) { clearInterval(timer); timer = null; } } };

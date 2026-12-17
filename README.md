@@ -1,8 +1,8 @@
-# LawinServerV2
-### LawinServer V2 is a fortnite backend written in Node.js that features an account system and xmpp.
+# Localnite-Backend
+### Localnite-Backend is a fork of LawinServerV2, a Fortnite Backend.
 
 ## Features
-### LawinServer V2
+### Localnite-Backend
 * CloudStorage and ClientSettings (Settings Saving).
 * Locker:
     + Changing items.
@@ -21,21 +21,30 @@
     + Customizable Item Shop.
     + Purchasing items from the Item Shop.
     + Gifting items to your friends.
+* Save the World Support
+* Automatic Server Starting (localnite-launcher integration)
+* Invite keys
+* Easy setup and configuration
+* Mobile support
+* Voice Chat (FortVoice)
+* Admin and settings web UI
+    + Account management and moderation
+    + Online and peak CCU tracking
+    + Timeline event configuration
+    + Seasonal event configuration
+    + Snow level configuration
+    + Aim assist configuration (touch only currently)
+
 ### XMPP Features
 - Parties (builds 3.5 to 14.50).
 - Chat (whispering, global chat, party chat).
 - Friends.
-### NOTE: LawinServerV2 does not support Save the World.
 
-## Hosting for others
-You are allowed to host for others, however please credit me and don't remove my credits from `responses/contentpages.json`.
-
-## How to host LawinServerV2
+## How to host Localnite-Backend
 1) Install [NodeJS](https://nodejs.org/en/) and [MongoDB](https://www.mongodb.com/try/download/community).
-2) Download and Extract LawinServerV2 to a safe location.
-3) Run "install_packages.bat" to install all the required modules.
+2) Download and Extract Localnite-Backend to a safe location.
+3) Run "install_packages.bat" or "npm install" to install all the required modules.
 4) Copy Config/config.example.json to Config/config.json and fill it in (config.json is not tracked by git). Sign up on the account settings page is off until you set accounts.AllowSignUp to true.
-5) Start the backend and create your account on the account settings page (`/account/settings`).
-6) Run "start.bat", if there is no errors, it should work.
-7) Use something to redirect the Fortnite servers to localhost:8080 (Which could be fiddler, ssl bypass that redirects servers, etc...)
+5) Start the backend and start setup by accessing localhost:5000 (or whatever you have it hosting at).
+7) Use something to redirect the Fortnite servers to your ip and port/domain (Which could be fiddler, ssl bypass that redirects servers, etc...)
 8) When Fortnite launches and is connected to the backend, enter your email and password (or launch with an exchange code) then press login. It should let you in and everything should be working fine.

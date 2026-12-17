@@ -13,6 +13,7 @@ const SETUP = "setup";
 const HOST = "host";
 
 let hostCache = null;
+let hostId = null; // accountId of the Host account, so it is not counted as a player (structs/ccu.js)
 
 async function step() {
     let doc = await Setting.findOne({ key: SETUP }).lean();
@@ -35,9 +36,16 @@ async function needed() {
     return (await step()) != "done";
 }
 
+async function findHostId(email) {
+    const user = email ? await User.findOne({ email: String(email).toLowerCase() }).select("accountId").lean() : null;
+
+    return user ? user.accountId : null;
+}
+
 async function saveHost(login) {
     await Setting.updateOne({ key: HOST }, { $set: { value: login } }, { upsert: true });
     hostCache = login;
+    hostId = await findHostId(login.email);
 }
 
 function oldConfigLogin() {
@@ -64,6 +72,8 @@ async function load() {
 
     hostCache = doc && doc.value && doc.value.email && doc.value.password ? doc.value : null;
 
+    hostId = hostCache ? await findHostId(hostCache.email) : null;
+
     await step();
     return hostCache;
 }
@@ -73,9 +83,15 @@ function hostLogin() {
     return hostCache ? { email: hostCache.email, password: hostCache.password } : null;
 }
 
-// tests
-function setHostForTests(login) {
-    hostCache = login;
+// the Host account's id, or null: it is the game servers' login, not a player
+function hostAccountId() {
+    return hostId;
 }
 
-module.exports = { step, setStep, needed, saveHost, load, hostLogin, setHostForTests };
+// tests
+function setHostForTests(login, accountId = null) {
+    hostCache = login;
+    hostId = accountId;
+}
+
+module.exports = { step, setStep, needed, saveHost, load, hostLogin, hostAccountId, setHostForTests };

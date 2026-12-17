@@ -13,6 +13,20 @@ assert.strictEqual(invites.status({ usedBy: null, expiresAt: new Date(Date.now()
 assert.strictEqual(invites.status({ usedBy: "", expiresAt: null }), "claimed");
 assert.strictEqual(invites.status({ usedBy: "bob", usedAt: new Date() }), "used");
 
+// the Host account is not a player: peak CCU and the online count skip it
+{
+    const setup = require("../structs/setup.js");
+    const ccu = require("../structs/ccu.js");
+
+    global.Clients = [{ accountId: "host1" }, { accountId: "host1" }, { accountId: "a" }, { accountId: "b" }];
+    setup.setHostForTests(null, null);
+    assert.strictEqual(ccu.online(), 3, "without a Host account every account counts");
+    setup.setHostForTests({ email: "h", password: "p" }, "host1");
+    assert.strictEqual(ccu.online(), 2, "the Host account (even with several sessions) is left out");
+    setup.setHostForTests(null, null);
+    global.Clients = [];
+}
+
 (async () => {
     const mongoose = require("mongoose");
     const dbName = `setup_test_${process.pid}`;
@@ -64,6 +78,7 @@ assert.strictEqual(invites.status({ usedBy: "bob", usedAt: new Date() }), "used"
         const host = setup.hostLogin();
         assert.strictEqual(host.email, "hosty@host.lan");
         assert.strictEqual(host.password, "my-host-pass");
+        assert.strictEqual(setup.hostAccountId(), (await User.findOne({ username: "Host" }).lean()).accountId, "the Host account id is kept for the CCU count");
         assert.strictEqual((await User.findOne({ username: "Host" }).lean()).admin, false, "the Host is no admin");
 
         assert.strictEqual((await call("/api/setup/begin", {}, "test-key")).status, 409, "setup closed");

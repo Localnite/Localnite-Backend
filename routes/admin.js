@@ -144,7 +144,7 @@ app.get("/api/admin/stats", requireAdmin, async (req, res) => {
 
     res.json({
         accounts: await User.countDocuments(),
-        online: new Set(global.Clients.map(client => client.accountId)).size,
+        online: require("../structs/ccu.js").online(),
         peakCcu: peaks.allTime,
         peakCcuToday: peaks.today,
         playtimeSeconds: null
