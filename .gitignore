@@ -5,7 +5,7 @@ node_modules/
 MatchLogs/
 
 http-debug.log
-tools/s7_files.txt
 backups/
 
 Config/config.json
+tokenManager/tokens.json

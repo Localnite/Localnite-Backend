@@ -20,9 +20,7 @@
       "//": "The general naming scheme should be S<season number>_<minor version>, so in practice for C1S7 it would be 'S7_0' and for it's final patch it would be 'S7_40",
       "S7_30": "/path/to/Fortnite/Season 7"
     },
-    "/////": "Account the server logs in with (passed to the launcher as the email and password).",
-    "HostUsername": "host@example.com",
-    "HostPassword": "change-me-host-password",
+    "/////": "The account the game servers log in with is the Host account made in the first-run setup (open / on a new backend); it is kept in the database.",
     "//////": "Automatic matches. When true, the backend starts a game server (through the launcher) for players looking for a match and stops it when the match is over. When false, the matchmaker sends everybody to gameServerIP and the server is started by hand.",
     "/////////////": "Extra game arguments for every server this backend starts. Servers of one build share its reboot.ini, so settings that differ per server go here, e.g. [\"-reboot.Bots.Count=20\", \"-reboot.SaveTheWorld.Enabled=false\"]. See RebootConfig.h in Reboot.",
     "RebootArgs": [],

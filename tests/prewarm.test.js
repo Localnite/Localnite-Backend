@@ -6,6 +6,7 @@ const os = require("os");
 const path = require("path");
 const { EventEmitter } = require("events");
 const manager = require("../matchmaker/matchmanager.js");
+require("../structs/setup.js").setHostForTests({ email: "host", password: "pw" });
 
 // A fake launcher dir so spawnServer clears its config/existence checks. launch() is stubbed, so no
 // real game process is started and no UDP port is bound by the launcher.
@@ -30,7 +31,7 @@ const cfg = (extra = {}) => ({
         AutoCreateMatches: true, DisableMatchMaking: false,
         LauncherPath: launcher,
         ServerBuildPaths: { S3_5: dir, S7_0: dir },
-        HostUsername: "host", HostPassword: "pw",
+        
         PreWarmEnabled: true, PreWarmKey: "", PreWarmDelaySeconds: 0, PreWarmIdleTimeoutSeconds: 0,
         JoinWindowSeconds: 15, BusPauseSeconds: 3.5, BusCountdownSeconds: 10,
         DrainGraceSeconds: 10, MatchEndGraceSeconds: 90, ServerStartTimeoutSeconds: 240,

@@ -8,6 +8,7 @@ const path = require("path");
 const { EventEmitter } = require("events");
 const modpaks = require("../structs/modpaks.js");
 const manager = require("../matchmaker/matchmanager.js");
+require("../structs/setup.js").setHostForTests({ email: "host", password: "pw" });
 
 // ---- a pak the way FortToolkit writes it: every file is stored uncompressed, after a copy of its index entry
 function string(text) {
@@ -102,7 +103,7 @@ for (const name of ["launcher", "Tellurium.dll", "Project Reboot 3.0.dll"]) fs.w
 const cfg = {
     matchmaking: {
         AutoCreateMatches: true, DisableMatchMaking: false, LauncherPath: launcher, ServerBuildPaths: { S7_30: folder },
-        HostUsername: "host", HostPassword: "pw", PreWarmEnabled: false, JoinWindowSeconds: 15, BusPauseSeconds: 3.5,
+        PreWarmEnabled: false, JoinWindowSeconds: 15, BusPauseSeconds: 3.5,
         BusCountdownSeconds: 10, DrainGraceSeconds: 10, MatchEndGraceSeconds: 90, ServerStartTimeoutSeconds: 240
     },
     gameServerIP: "127.0.0.1:47998",

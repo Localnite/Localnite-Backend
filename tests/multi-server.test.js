@@ -5,6 +5,7 @@ const os = require("os");
 const path = require("path");
 const { EventEmitter } = require("events");
 const manager = require("../matchmaker/matchmanager.js");
+require("../structs/setup.js").setHostForTests({ email: "host", password: "pw" });
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "multi-"));
 const launcher = path.join(dir, "launcher");
@@ -24,7 +25,7 @@ manager._setLauncher((cmd, args) => {
 const cfg = (extra = {}) => ({
     matchmaking: {
         AutoCreateMatches: true, DisableMatchMaking: false, LauncherPath: launcher,
-        ServerBuildPaths: { S7_0: dir }, HostUsername: "host", HostPassword: "pw",
+        ServerBuildPaths: { S7_0: dir }, 
         PreWarmEnabled: false, MaxServers: 3, ...extra
     },
     gameServerIP: "127.0.0.1:47999", PORT: 5000

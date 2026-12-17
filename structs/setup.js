@@ -6,7 +6,8 @@ const User = require("../model/user.js");
 // accounts belongs to a backend that was set up by hand, so it counts as done.
 //
 // The Host account's login is kept in the database too ("host" setting) and the launchers (matchmaker/matchmanager.js, stwlauncher.js)
-// use it before matchmaking.HostUsername / HostPassword of config.json. They are synchronous, so a copy is held in memory (load()).
+// use it. They are synchronous, so a copy is held in memory (load()). An older config.json with matchmaking.HostUsername / HostPassword
+// is imported into the database the first time and not read again.
 
 const SETUP = "setup";
 const HOST = "host";
@@ -39,19 +40,42 @@ async function saveHost(login) {
     hostCache = login;
 }
 
+function oldConfigLogin() {
+    try {
+        const mm = JSON.parse(require("fs").readFileSync("./Config/config.json").toString()).matchmaking;
+
+        return mm.HostUsername && mm.HostPassword ? { username: mm.HostUsername, email: mm.HostUsername, password: mm.HostPassword } : null;
+    } catch {
+        return null;
+    }
+}
+
 async function load() {
-    const doc = await Setting.findOne({ key: HOST }).lean();
+    let doc = await Setting.findOne({ key: HOST }).lean();
+
+    if (!doc) {
+        const old = oldConfigLogin();
+
+        if (old) {
+            await Setting.updateOne({ key: HOST }, { $setOnInsert: { value: old } }, { upsert: true });
+            doc = await Setting.findOne({ key: HOST }).lean();
+        }
+    }
+
     hostCache = doc && doc.value && doc.value.email && doc.value.password ? doc.value : null;
 
     await step();
     return hostCache;
 }
 
-// { email, password } the game servers log in with: the one made in the setup, else the one in the config
-function hostLogin(cfg = {}) {
-    if (hostCache) return { email: hostCache.email, password: hostCache.password };
-
-    return cfg.HostUsername && cfg.HostPassword ? { email: cfg.HostUsername, password: cfg.HostPassword } : null;
+// { email, password } the game servers log in with, or null before the setup made the Host account
+function hostLogin() {
+    return hostCache ? { email: hostCache.email, password: hostCache.password } : null;
 }
 
-module.exports = { step, setStep, needed, saveHost, load, hostLogin };
+// tests
+function setHostForTests(login) {
+    hostCache = login;
+}
+
+module.exports = { step, setStep, needed, saveHost, load, hostLogin, setHostForTests };

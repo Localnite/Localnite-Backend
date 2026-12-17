@@ -395,12 +395,12 @@ async function spawnServer(key, opts) {
         const paths = cfg.ServerBuildPaths || {};
         const buildPath = paths[key];
         const launcher = cfg.LauncherPath;
-        const host = require("../structs/setup.js").hostLogin(cfg);
+        const host = require("../structs/setup.js").hostLogin();
         const problem = !launcher || !fs.existsSync(launcher) ? `the launcher '${launcher}' does not exist`
             : !buildPath || !fs.existsSync(buildPath) ? `the build folder '${buildPath}' for ${key} does not exist`
             : !fs.existsSync(path.join(path.dirname(launcher), REDIRECT_DLL)) ? `${REDIRECT_DLL} is not next to the launcher`
             : !fs.existsSync(path.join(path.dirname(launcher), SERVER_DLL)) ? `${SERVER_DLL} is not next to the launcher`
-            : !host ? "no Host account: finish the setup at / or set HostUsername / HostPassword"
+            : !host ? "no Host account: finish the setup at /"
             : null;
 
         if (problem) {

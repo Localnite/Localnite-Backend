@@ -114,13 +114,13 @@ function start(mission) {
         return null;
     }
 
-    const host = require("../structs/setup.js").hostLogin(mm);
+    const host = require("../structs/setup.js").hostLogin();
     const launcher = mm.LauncherPath;
     const buildPath = (mm.ServerBuildPaths || {}).S7_30;
     const problem = !launcher || !fs.existsSync(launcher) ? `the launcher '${launcher}' does not exist`
         : !buildPath || !fs.existsSync(buildPath) ? `the build folder '${buildPath}' (ServerBuildPaths.S7_30) does not exist`
         : !auto.ServerDll || !fs.existsSync(auto.ServerDll) ? `the Zone server dll '${auto.ServerDll}' (StwServer.AutoStart.ServerDll) does not exist`
-        : !host ? "no Host account: finish the setup at / or set HostUsername / HostPassword"
+        : !host ? "no Host account: finish the setup at /"
         : null;
     if (problem) {
         log.error(`STW zone servers: cannot start one: ${problem}`);

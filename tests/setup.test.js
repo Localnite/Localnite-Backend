@@ -61,7 +61,7 @@ assert.strictEqual(invites.status({ usedBy: "bob", usedAt: new Date() }), "used"
         assert.strictEqual((await call("/api/setup/host", { email: "host@host.lan" }, "test-key")).status, 400, "the Host needs a password");
         assert.strictEqual((await call("/api/setup/host", { email: "Host@Host.lan", password: "short" }, "test-key")).status, 400);
         assert.strictEqual((await call("/api/setup/host", { email: "Hosty@Host.lan", password: "my-host-pass" }, "test-key")).data.step, "done");
-        const host = setup.hostLogin({ HostUsername: "cfg", HostPassword: "cfg" });
+        const host = setup.hostLogin();
         assert.strictEqual(host.email, "hosty@host.lan");
         assert.strictEqual(host.password, "my-host-pass");
         assert.strictEqual((await User.findOne({ username: "Host" }).lean()).admin, false, "the Host is no admin");
