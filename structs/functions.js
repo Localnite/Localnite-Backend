@@ -1,5 +1,4 @@
 const XMLBuilder = require("xmlbuilder");
-const uuid = require("uuid");
 const bcrypt = require("bcrypt");
 const fs = require("fs");
 const crypto = require("crypto");
@@ -269,7 +268,7 @@ function getOfferID(offerId) {
 }
 
 function MakeID() {
-    return uuid.v4();
+    return crypto.randomUUID();
 }
 
 function sendXmppMessageToAll(body) {

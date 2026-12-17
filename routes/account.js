@@ -29,7 +29,7 @@ async function requireSession(req, res, next) {
     if (req.method == "POST" && req.headers["x-requested-with"] != "manage") return res.status(400).json({ error: "bad request" });
 
     try {
-        const session = jwt.verify(readCookie(req, cookieName) || "", global.JWT_SECRET);
+        const session = jwt.verify(readCookie(req, cookieName) || "", global.JWT_SECRET, {algorithms: ['HS256']});
         const user = await User.findOne({ accountId: session.accountId }).lean();
         if (!user || user.banned) throw new Error("no user");
 

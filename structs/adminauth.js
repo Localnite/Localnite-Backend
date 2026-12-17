@@ -35,7 +35,7 @@ async function requireAdmin(req, res, next) {
     if (req.method != "GET" && req.headers["x-requested-with"] != "admin") return res.status(401).json({ error: "Unauthorized." });
 
     try {
-        const session = jwt.verify(readCookie(req) || "", global.JWT_SECRET);
+        const session = jwt.verify(readCookie(req) || "", global.JWT_SECRET, {algorithms: ['HS256']});
         const user = await User.findOne({ accountId: session.accountId }).lean();
         if (!user || user.banned || !user.admin) throw new Error("not an admin");
 
