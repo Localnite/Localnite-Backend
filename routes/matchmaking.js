@@ -54,7 +54,7 @@ app.get("/fortnite/api/game/v2/matchmakingservice/ticket/player/*", verifyToken,
 
 if (!config.matchmaking.DisableMatchMaking){
     res.json({
-        "serviceUrl": `ws://${config.matchmakerIP}`,
+        "serviceUrl": `${require("../structs/network.js").wsScheme()}://${config.matchmakerIP}`,
         "ticketType": "mms-player",
         "payload": `${req.user.matchmakingId}`,
         "signature": "account"

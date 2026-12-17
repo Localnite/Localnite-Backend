@@ -20,6 +20,12 @@ const domain = () => hostName("DOMAIN");
 const realm = () => hostName("REALM") || "localnite.lan";
 const xmppPort = () => port("XMPP_PORT") || 5594;
 
+// Behind HTTPS (a TLS proxy in front of the XMPP / matchmaking websocket) clients must use wss:// instead of ws://.
+// XMPP_PUBLIC_PORT is the port in those client addresses when it is not the one the server listens on (443 behind a proxy).
+const secure = () => /^(1|true|yes|on)$/i.test(process.env.SECURE_WEBSOCKETS || "");
+const wsScheme = () => secure() ? "wss" : "ws";
+const xmppPublicPort = () => port("XMPP_PUBLIC_PORT") || xmppPort();
+
 function withEnv(config) {
     const result = { ...config };
 
@@ -29,7 +35,7 @@ function withEnv(config) {
     if (publicIp() || port("GAMESERVER_PORT")) result.gameServerIP = `${publicIp() || gameHost}:${port("GAMESERVER_PORT") || gamePort || 7777}`;
 
     const [matchHost] = String(config.matchmakerIP || "127.0.0.1").split(":");
-    if (domain() || publicIp() || port("XMPP_PORT")) result.matchmakerIP = `${domain() || publicIp() || matchHost}:${xmppPort()}`;
+    if (domain() || publicIp() || port("XMPP_PORT") || port("XMPP_PUBLIC_PORT")) result.matchmakerIP = `${domain() || publicIp() || matchHost}:${xmppPublicPort()}`;
 
     return result;
 }
@@ -42,13 +48,22 @@ function withHost(url, host, newPort) {
     return result.toString();
 }
 
-const xmppAddr = (url) => domain() || port("XMPP_PORT") ? withHost(url, domain(), port("XMPP_PORT")).replace(/\/$/, "") : url;
+const xmppAddr = (url) => {
+    if (!domain() && !port("XMPP_PORT") && !port("XMPP_PUBLIC_PORT") && !secure()) return url;
+
+    const result = new URL(url);
+    result.protocol = `${wsScheme()}:`;
+    if (domain()) result.hostname = domain();
+    if (port("XMPP_PORT") || port("XMPP_PUBLIC_PORT")) result.port = String(xmppPublicPort());
+    return result.toString().replace(/\/$/, "");
+};
 
 // The hotfix settings that hold an address, by file, section and key
 const HOTFIXES = {
     "defaultengine.ini": Object.fromEntries(["OnlineSubsystemMcp.Xmpp", "OnlineSubsystemMcp.Xmpp Prod"].map(section => [section, {
         ServerAddr: xmppAddr,
-        ServerPort: (value) => port("XMPP_PORT") || value
+        ServerPort: (value) => port("XMPP_PUBLIC_PORT") || port("XMPP_PORT") || value,
+        bUseSSL: (value) => secure() ? "true" : value
     }])),
     "defaultgame.ini": {
         "/Script/FortniteGame.FortGlobals": {
@@ -81,4 +96,4 @@ function hotfix(name, text) {
     }).join("\n");
 }
 
-module.exports = { withEnv, withHost, hotfix, publicIp, domain, realm, xmppPort };
+module.exports = { withEnv, withHost, hotfix, publicIp, domain, realm, xmppPort, secure, wsScheme };
