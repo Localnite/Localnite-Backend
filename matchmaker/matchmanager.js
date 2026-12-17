@@ -24,9 +24,6 @@ const athenaStats = require("../structs/athenaStats.js");
 const modpaks = require("../structs/modpaks.js");
 
 // the redirect dll and the server dll live next to the launcher
-const REDIRECT_DLL = "Tellurium.dll";
-const SERVER_DLL = "Project Reboot 3.0.dll";
-
 const DEFAULTS = {
     DisableMatchMaking: false,
     AutoCreateMatches: false,
@@ -396,10 +393,10 @@ async function spawnServer(key, opts) {
         const buildPath = paths[key];
         const launcher = cfg.LauncherPath;
         const host = require("../structs/setup.js").hostLogin();
+        const dlls = launcher && fs.existsSync(launcher) ? require("../structs/launcherdlls.js").find(path.dirname(launcher), cfg) : {};
         const problem = !launcher || !fs.existsSync(launcher) ? `the launcher '${launcher}' does not exist`
             : !buildPath || !fs.existsSync(buildPath) ? `the build folder '${buildPath}' for ${key} does not exist`
-            : !fs.existsSync(path.join(path.dirname(launcher), REDIRECT_DLL)) ? `${REDIRECT_DLL} is not next to the launcher`
-            : !fs.existsSync(path.join(path.dirname(launcher), SERVER_DLL)) ? `${SERVER_DLL} is not next to the launcher`
+            : dlls.error ? dlls.error
             : !host ? "no Host account: finish the setup at /"
             : null;
 
@@ -448,12 +445,12 @@ async function spawnServer(key, opts) {
 
         const args = [
             "--buildpath", buildPath,
-            "--dll", `./${REDIRECT_DLL}`,
+            "--dll", `./${dlls.redirect}`,
             "--inject-delay", String(Math.max(100, Math.min(3000, Number(cfg.InjectDelayMs) || 100))),
             ...(cfg.ProtonTag ? ["--proton-tag", String(cfg.ProtonTag)] : []),
             "--helpers",
             "--server",
-            "--server-dll", `./${SERVER_DLL}`,
+            "--server-dll", `./${dlls.server}`,
             "--email", host.email,
             "--password", host.password,
             "--",

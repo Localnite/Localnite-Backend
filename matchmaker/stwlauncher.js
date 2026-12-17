@@ -25,7 +25,6 @@ const crypto = require("crypto");
 const log = require("../structs/log.js");
 const world = require("../structs/stw/world.js");
 
-const REDIRECT_DLL = "Tellurium.dll";
 const DEFAULTS = { Enabled: false, ServerDll: "", ProtonTag: "", MaxServers: 2, BootSeconds: 240, EmptySeconds: 300, DoneSeconds: 30 };
 const SEASON = 7;
 
@@ -117,8 +116,10 @@ function start(mission) {
     const host = require("../structs/setup.js").hostLogin();
     const launcher = mm.LauncherPath;
     const buildPath = (mm.ServerBuildPaths || {}).S7_30;
+    const dlls = launcher && fs.existsSync(launcher) ? require("../structs/launcherdlls.js").find(path.dirname(launcher), mm, ["redirect"]) : {};
     const problem = !launcher || !fs.existsSync(launcher) ? `the launcher '${launcher}' does not exist`
         : !buildPath || !fs.existsSync(buildPath) ? `the build folder '${buildPath}' (ServerBuildPaths.S7_30) does not exist`
+        : dlls.error ? dlls.error
         : !auto.ServerDll || !fs.existsSync(auto.ServerDll) ? `the Zone server dll '${auto.ServerDll}' (StwServer.AutoStart.ServerDll) does not exist`
         : !host ? "no Host account: finish the setup at /"
         : null;
@@ -140,7 +141,7 @@ function start(mission) {
     const args = [
         ...(auto.ProtonTag ? ["-proton-tag", auto.ProtonTag] : []),
         "--buildpath", buildPath,
-        "--dll", `./${REDIRECT_DLL}`,
+        "--dll", `./${dlls.redirect}`,
         "--inject-delay", "3000",
         "--helpers",
         "--server",
