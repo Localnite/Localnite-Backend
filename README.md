@@ -26,6 +26,7 @@
 * Invite keys
 * Easy setup and configuration
 * Mobile support
+* Xbox support
 * Voice Chat (FortVoice)
 * Admin and settings web UI
     + Account management and moderation
