@@ -84,10 +84,11 @@ app.get("/fortnite/api/cloudstorage/system/:file", (req, res) => {
 // ClientSettings.Sav. The server only accepted the PC name, so the phone's uploads were answered with 204 and thrown away (settings never saved),
 // and its file listing named a file the phone never asked for. Each platform now gets its own file, so a phone and the PC don't overwrite each other.
 function settingsFile(name) {
-    const m = /^clientsettings(android|ios)?\.sav$/i.exec(name || "");
+    const m = /^clientsettings(android|ios|xboxone)?\.sav$/i.exec(name || "");
     if (!m) return null;
 
-    const platform = m[1] ? (m[1].toLowerCase() == "ios" ? "IOS" : "Android") : "";
+    const raw = m[1] ? m[1].toLowerCase() : "";
+    const platform = raw == "ios" ? "IOS" : raw == "android" ? "Android" : raw == "xboxone" ? "XboxOne" : "";
     return { platform: platform, filename: `ClientSettings${platform}.Sav` };
 }
 
@@ -123,7 +124,7 @@ app.get("/fortnite/api/cloudstorage/user/:accountId", verifyToken, (req, res) =>
 
     // a client is only told about its own platform's file
     const ua = String(req.headers["user-agent"] || "");
-    const platform = /\bAndroid\b/i.test(ua) ? "Android" : /\b(IOS|iPhone|iPad)\b/i.test(ua) ? "IOS" : "";
+    const platform = /\bAndroid\b/i.test(ua) ? "Android" : /\b(IOS|iPhone|iPad)\b/i.test(ua) ? "IOS" : /\bXboxOne\b/i.test(ua) ? "XboxOne" : "";
 
     const file = settingsPath(clientSettingsPath, memory.season, platform);
     if (fs.existsSync(file)) {
