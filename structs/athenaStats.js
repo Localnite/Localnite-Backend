@@ -70,17 +70,19 @@ function matchingStats(fact) {
     return new Set(Object.keys(stats).filter(name => rowMatches(stats[name], fact)));
 }
 
-// Adds one fact to the athena profile's active quests; returns { changes, notifications, progressed: [templateId, ...] }
+// Adds one fact to the athena profile's active quests; returns { changes, notifications, progressed: [templateId, ...],
+// moved: [{ quest: templateId, objective: backendName, count: the new total }] }
 function applyFact(profile, season, fact, matchId, common, commonChanges) {
     const changes = [];
     const notifications = [];
     const progressed = [];
+    const moved = [];
     const stats = matchingStats(fact);
 
-    if (!stats.size) return { changes, notifications, progressed };
+    if (!stats.size) return { changes, notifications, progressed, moved };
 
     const amount = Math.max(0, Math.round(Number(fact.amount) || 0));
-    if (!amount) return { changes, notifications, progressed };
+    if (!amount) return { changes, notifications, progressed, moved };
 
     for (const [itemId, item] of Object.entries(profile.items)) {
         if (!item.templateId.toLowerCase().startsWith("quest:")) continue;
@@ -105,7 +107,10 @@ function applyFact(profile, season, fact, matchId, common, commonChanges) {
             const now = Number(item.attributes[name]) || 0;
             const next = Math.min(objective.count, now + amount);
 
-            if (next != now) athenaQuests.setAttr(profile, changes, itemId, name, next);
+            if (next != now) {
+                athenaQuests.setAttr(profile, changes, itemId, name, next);
+                moved.push({ quest: item.templateId, objective: objective.backendName, count: next });
+            }
         }
 
         progressed.push(item.templateId);
@@ -116,14 +121,16 @@ function applyFact(profile, season, fact, matchId, common, commonChanges) {
             athenaQuests.completeQuest(profile, changes, itemId, season, notifications, common, commonChanges);
     }
 
-    return { changes, notifications, progressed };
+    return { changes, notifications, progressed, moved };
 }
 
-// a "stats" match report: the facts grouped by account, each account's athena profile updated once
+// a "stats" match report: the facts grouped by account, each account's athena profile updated once. Returns what moved, for the game
+// server to show in the match: [{ accountId, quest, objective, count }], each objective once with its latest total.
 async function applyReport(body, season = 7) {
     const Profile = require("../model/profiles.js");
     const log = require("./log.js");
     const byAccount = new Map();
+    const progress = new Map();
 
     for (const fact of (body && Array.isArray(body.stats) ? body.stats : [])) {
         if (!fact || typeof fact.accountId != "string" || !/^[0-9a-f]{32}$/i.test(fact.accountId) || typeof fact.type != "string") continue;
@@ -138,6 +145,7 @@ async function applyReport(body, season = 7) {
 
         let changed = 0;
         const progressed = new Set();
+        const latest = new Map();
         const common = profiles.profiles.common_core;
         const commonChanges = [];
 
@@ -145,6 +153,7 @@ async function applyReport(body, season = 7) {
             const result = applyFact(profile, season, fact, String(body.matchId || ""), common, commonChanges);
             changed += result.changes.length;
             result.progressed.forEach(templateId => progressed.add(templateId));
+            result.moved.forEach(entry => latest.set(`${entry.quest} ${entry.objective}`, { accountId, ...entry }));
         }
 
         if (!changed) continue;
@@ -164,8 +173,11 @@ async function applyReport(body, season = 7) {
         }
 
         await profiles.updateOne({ $set: set });
+        latest.forEach((entry, key) => progress.set(`${accountId} ${key}`, entry)); // only what is really saved
         log.backend(`Challenges: ${facts.length} fact(s) for ${accountId} moved ${[...progressed].join(", ")}`);
     }
+
+    return [...progress.values()];
 }
 
 module.exports = { applyFact, applyReport, matchingStats, rowMatches, conditionHolds };

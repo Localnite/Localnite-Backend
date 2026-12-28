@@ -667,11 +667,16 @@ function handleEvent(matchId, token, body) {
 
     const before = match.state;
     const event = String(body.event || "");
+    let progress = null;
 
     switch (event) {
-        // challenge progress from what the players did (Reboot questStats.h): applied to their profiles in the background
+        // challenge progress from what the players did (Reboot questStats.h): applied to their profiles in the background. The route waits
+        // for what moved and sends it back, so the server can show it to the player in the match.
         case "stats":
-            athenaStats.applyReport(body, 7).catch(err => log.error(`Challenges: could not apply a stats report: ${err.message}`));
+            progress = athenaStats.applyReport(body, 7).catch(err => {
+                log.error(`Challenges: could not apply a stats report: ${err.message}`);
+                return [];
+            });
             break;
 
         case "ready":
@@ -724,7 +729,7 @@ function handleEvent(matchId, token, body) {
 
     setImmediate(pump);
 
-    return { status: 200, body: { ok: true } };
+    return progress ? { status: 200, body: { ok: true }, progress } : { status: 200, body: { ok: true } };
 }
 
 // ---- upkeep ----
